@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专属驾驶舱 - 初始化</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    min-height:100vh;
+    background: #050810;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  canvas#starfield {
+    display: none;
+  }
+
+  .bg-iframe {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    border: none; z-index: 0;
+    pointer-events: none;
+    filter: brightness(0.45) saturate(0.8);
+  }
+
+  .bg-overlay {
+    position: fixed; inset: 0;
+    z-index: 1;
+    background: rgba(5,8,16,0.35);
+    pointer-events: none;
+  }
+
+  .card {
+    position: relative; z-index: 10;
+    background: rgba(8, 16, 28, 0.45);
+    border: 1px solid rgba(100, 160, 255, 0.15);
+    border-radius: 20px;
+    padding: 30px 38px 18px;
+    width: 420px;
+    max-width: 92vw;
+    backdrop-filter: blur(16px);
+    box-shadow:
+      0 0 60px rgba(60, 120, 255, 0.08),
+      0 20px 60px rgba(0,0,0,0.5);
+    animation: slideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .logo-row {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .logo-row .lobster {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 10px;
+  }
+
+  .logo-row h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #9bb8d4;
+    letter-spacing: 3px;
+  }
+
+  .logo-row p {
+    font-size: 13px;
+    color: rgba(200,220,255,0.4);
+    margin-top: 4px;
+    transition: opacity 0.25s;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(100,160,255,0.25), transparent);
+    margin-bottom: 18px;
+  }
+
+  /* ===== Login View: User Grid ===== */
+  .user-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .user-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.2s, filter 0.2s;
+    width: 72px;
+  }
+  .user-item:hover { transform: translateY(-3px); }
+  .user-item:active { transform: scale(0.95); }
+
+  .user-avatar {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 600;
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.15);
+    box-shadow: 0 0 20px rgba(100,160,255,0.1);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    user-select: none;
+  }
+  .user-item:hover .user-avatar {
+    border-color: rgba(100,200,255,0.5);
+    box-shadow: 0 0 28px rgba(80,160,255,0.2);
+  }
+
+  .user-name {
+    font-size: 12px;
+    color: rgba(200,220,255,0.55);
+    text-align: center;
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .user-item:hover .user-name { color: rgba(200,220,255,0.8); }
+
+  .user-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    width: 72px;
+  }
+  .user-add:hover { transform: translateY(-3px); }
+  .user-add:active { transform: scale(0.95); }
+
+  .avatar-add {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 300;
+    color: rgba(180,210,255,0.4);
+    background: rgba(15,30,55,0.5);
+    border: 2px dashed rgba(100,160,255,0.2);
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    user-select: none;
+  }
+  .user-add:hover .avatar-add {
+    border-color: rgba(100,200,255,0.5);
+    color: #8fb4cc;
+    background: rgba(60,120,255,0.12);
+  }
+
+  .add-label {
+    font-size: 11px;
+    color: rgba(180,210,255,0.35);
+    transition: color 0.2s;
+  }
+  .user-add:hover .add-label { color: rgba(180,210,255,0.6); }
+
+  /* ===== Register View fields ===== */
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: rgba(180, 210, 255, 0.7);
+    margin-bottom: 7px;
+    letter-spacing: 1px;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 11px 15px;
+    background: rgba(15, 30, 55, 0.8);
+    border: 1px solid rgba(100, 160, 255, 0.18);
+    border-radius: 10px;
+    color: #9bb8d4;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+
+  .field input:focus,
+  .field select:focus {
+    border-color: rgba(100, 180, 255, 0.55);
+    box-shadow: 0 0 16px rgba(80, 160, 255, 0.15);
+  }
+
+  .field input::placeholder { color: rgba(180,200,255,0.2); }
+
+  .field select option { background: #0a1828; color: #9bb8d4; }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .btn-enter {
+    width: 100%;
+    padding: 14px;
+    margin-top: 8px;
+    background: linear-gradient(135deg, #1a3a6e, #0d1f45);
+    border: 1px solid rgba(100,160,255,0.35);
+    border-radius: 12px;
+    color: #8fb4cc;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 4px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-enter::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(100,180,255,0.08), rgba(60,120,255,0.04));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .btn-enter:hover {
+    border-color: rgba(100,200,255,0.6);
+    box-shadow: 0 0 24px rgba(80,160,255,0.2);
+    color: #9bb8d4;
+  }
+
+  .btn-enter:hover::before { opacity: 1; }
+
+  .btn-enter:active {
+    transform: scale(0.98);
+  }
+
+  /* 八字模式切换按钮 */
+  .bazi-toggle {
+    flex: 1;
+    padding: 9px 6px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(180,210,255,0.45);
+    background: rgba(15,30,55,0.6);
+    border: 1px solid rgba(100,160,255,0.1);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .bazi-toggle.active {
+    color: #9bb8d4;
+    background: rgba(60,120,255,0.18);
+    border-color: rgba(100,160,255,0.3);
+  }
+
+  /* 八字直填行 */
+  .bazi-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .bazi-field label {
+    display: block;
+    font-size: 11px;
+    color: rgba(180,210,255,0.5);
+    margin-bottom: 5px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+  .bazi-field input {
+    width: 100%;
+    padding: 9px 4px;
+    background: rgba(15,30,55,0.8);
+    border: 1px solid rgba(100,160,255,0.18);
+    border-radius: 8px;
+    color: #9bb8d4;
+    font-size: 14px;
+    text-align: center;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .bazi-field input:focus {
+    border-color: rgba(100,160,255,0.5);
+    box-shadow: 0 0 12px rgba(60,120,255,0.15);
+  }
+
+  .credit {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 11px;
+    color: rgba(150,180,220,0.3);
+    letter-spacing: 0.5px;
+  }
+
+  .credit a { color: rgba(150,180,220,0.4); text-decoration: none; }
+
+  /* 成功动画 */
+  .success-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(5,8,16,0.97);
+    align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+
+  .success-overlay.show { display: flex; animation: fadeIn 0.4s; }
+
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  .success-msg {
+    font-size: 20px;
+    color: #8fb4cc;
+    font-weight: 600;
+    letter-spacing: 3px;
+    animation: pop 0.5s 0.1s both cubic-bezier(0.16,1,0.3,1);
+  }
+
+  .success-sub {
+    font-size: 13px;
+    color: rgba(180,210,255,0.45);
+    margin-top: 12px;
+    animation: pop 0.5s 0.25s both cubic-bezier(0.16,1,0.3,1);
+  }
+
+  @keyframes pop {
+    from { opacity:0; transform: scale(0.8); }
+    to   { opacity:1; transform: scale(1); }
+  }
+
+  /* 返回链接 */
+  .back-link {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 12px;
+    color: rgba(180,200,255,0.35);
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 0.2s;
+    display: inline-block;
+  }
+  .back-link:hover { color: rgba(180,200,255,0.6); }
+
+  .empty-hint {
+    font-size: 13px;
+    color: rgba(180,210,255,0.3);
+    text-align: center;
+    padding: 16px 0 8px;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield" style="display:none;"></canvas>
+<iframe class="bg-iframe" src="shell.html?preview=1"></iframe>
+<div class="bg-overlay"></div>
+
+<!-- 主卡片 -->
+<div class="card" id="setupCard">
+  <div class="logo-row">
+    <!-- 小龙虾 SVG -->
+    <svg class="lobster" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="60" rx="26" ry="22" fill="#8B0000"/>
+      <ellipse cx="50" cy="60" rx="22" ry="18" fill="#B22222"/>
+      <ellipse cx="50" cy="42" rx="17" ry="15" fill="#A52A2A"/>
+      <ellipse cx="50" cy="42" rx="13" ry="11" fill="#CD5C5C"/>
+      <ellipse cx="50" cy="35" rx="9" ry="7" fill="#D2691E" opacity="0.6"/>
+      <circle cx="44" cy="34" r="3" fill="white" opacity="0.8"/>
+      <circle cx="56" cy="34" r="3" fill="white" opacity="0.8"/>
+      <circle cx="44" cy="34" r="1.5" fill="#1a1a2e"/>
+      <circle cx="56" cy="34" r="1.5" fill="#1a1a2e"/>
+      <path d="M35 58 Q28 50 22 56" stroke="#8B0000" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M65 58 Q72 50 78 56" stroke="#8B0000" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M26 48 Q18 42 20 50 Q16 44 22 38 Q26 42 26 48" fill="#CD5C5C" opacity="0.7"/>
+      <path d="M74 48 Q82 42 80 50 Q84 44 78 38 Q74 42 74 48" fill="#CD5C5C" opacity="0.7"/>
+      <path d="M50 22 Q48 12 44 18" stroke="#CD5C5C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M50 22 Q52 12 56 18" stroke="#CD5C5C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>
+    <h1>专属驾驶舱</h1>
+    <p id="cardSubtitle">选择用户登录，或创建新用户</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- ========== 登录视图 ========== -->
+  <div id="loginView" style="display:block;">
+    <!-- 注册用户区 -->
+    <div id="loginUserSection" style="margin-bottom:0">
+      <div class="user-grid" id="userGrid"></div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div style="display:flex;gap:10px">
+      <button onclick="enterPreview()" style="flex:1;padding:24px 10px;border-radius:14px;border:1px solid rgba(100,160,255,0.2);background:rgba(60,120,255,0.06);color:rgba(180,210,255,0.55);font-size:15px;cursor:pointer;font-family:inherit;font-weight:500;transition:all 0.25s;display:flex;align-items:center;justify-content:center;gap:8px"
+        onmouseover="this.style.background='rgba(60,120,255,0.15)';this.style.color='#8fb4cc';this.style.borderColor='rgba(100,160,255,0.4)'"
+        onmouseout="this.style.background='rgba(60,120,255,0.06)';this.style.color='rgba(180,210,255,0.5)';this.style.borderColor='rgba(100,160,255,0.2)'">
+        👁 游客体验
+      </button>
+      <button onclick="showRegisterForm()" style="flex:1;padding:24px 10px;border-radius:14px;border:1px solid rgba(100,160,255,0.25);background:rgba(60,120,255,0.1);color:#8fb4cc;font-size:15px;cursor:pointer;font-family:inherit;font-weight:600;transition:all 0.25s;display:flex;align-items:center;justify-content:center;gap:8px"
+        onmouseover="this.style.background='rgba(60,120,255,0.2)';this.style.color='#9bb8d4';this.style.borderColor='rgba(100,200,255,0.5)';this.style.boxShadow='0 0 20px rgba(80,160,255,0.15)'"
+        onmouseout="this.style.background='rgba(60,120,255,0.1)';this.style.color='#8fb4cc';this.style.borderColor='rgba(100,160,255,0.25)';this.style.boxShadow='none'">
+        ➕ 新建账户
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== 注册视图：创建新用户（默认隐藏） ========== -->
+  <div id="registerView" style="display:none;">
+    <div style="background:rgba(100,160,255,0.04);border:1px solid rgba(100,160,255,0.1);border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:12px;color:rgba(180,210,255,0.5);line-height:1.7;">
+      ✨ 创建账户后，<span style="color:#9bb8d4;">八字/星座/出生信息</span>请在进入驾驶舱后到<span style="color:#64ffda;">命理舱</span>里设置
+    </div>
+
+    <div class="field">
+      <label>登录用户名</label>
+      <input type="text" id="regUsername" placeholder="用于登录，如 renee" maxlength="16" autocomplete="username">
+    </div>
+
+    <div class="field">
+      <label>登录密码</label>
+      <input type="password" id="regPassword" placeholder="设置6位以上密码" maxlength="32" autocomplete="new-password">
+      <div style="font-size:10px;color:var(--dim);margin-top:4px;opacity:0.6">6-32位，密码会哈希存储，不会明文保存</div>
+    </div>
+
+    <div class="field">
+      <label>显示昵称 <span style="font-size:10px;color:var(--dim);font-weight:400">（选填）</span></label>
+      <input type="text" id="regNickname" placeholder="驾驶舱里显示的名字，不填则用登录名" maxlength="12">
+    </div>
+
+    <button class="btn-enter" onclick="submitRegister()">🔑 创建账户并进入</button>
+
+    <div style="text-align:center;margin-top:12px;">
+      <span class="back-link" onclick="showLoginView()">← 返回用户选择</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 密码输入浮层 ========== -->
+<div id="passwordOverlay" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(5,8,16,0.85);align-items:center;justify-content:center;flex-direction:column;backdrop-filter:blur(8px)">
+  <div style="background:rgba(15,30,55,0.9);border:1px solid rgba(100,160,255,0.2);border-radius:16px;padding:28px 32px;width:320px;max-width:90vw;text-align:center">
+    <div style="font-size:36px;margin-bottom:8px">🔒</div>
+    <div style="font-size:16px;color:#9bb8d4;font-weight:600;margin-bottom:4px" id="pwUserName"></div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:16px">请输入密码解锁</div>
+    <input type="password" id="pwInput" placeholder="输入密码" maxlength="32" style="width:100%;padding:11px 15px;background:rgba(15,30,55,0.8);border:1px solid rgba(100,160,255,0.18);border-radius:10px;color:#9bb8d4;font-size:14px;font-family:inherit;outline:none;text-align:center;transition:border-color 0.25s" onfocus="this.style.borderColor='rgba(100,180,255,0.55)'" onblur="this.style.borderColor='rgba(100,160,255,0.18)'" onkeydown="if(event.key==='Enter')verifyPassword()">
+    <div id="pwError" style="font-size:11px;color:#ff6b6b;margin-top:8px;min-height:18px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button onclick="verifyPassword()" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(100,160,255,0.3);background:rgba(60,120,255,0.15);color:#8fb4cc;font-size:14px;cursor:pointer;font-family:inherit;font-weight:600">解锁进入</button>
+      <button onclick="closePasswordOverlay()" style="padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);color:var(--dim);font-size:13px;cursor:pointer;font-family:inherit">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 成功动画 -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-msg" id="successName"></div>
+  <div class="success-sub">正在启动专属驾驶舱...</div>
+</div>
+
+<!-- 署名 -->
+<div style="position:fixed;bottom:12px;left:0;right:0;text-align:center;z-index:10;
+     font-size:11px;color:rgba(150,180,220,0.25);letter-spacing:0.5px;pointer-events:none;">
+  本系统由 Renee 设计 · WorkBuddy 开发 · 联系方式：supertina@foxmail.com
+</div>
+
+<script>
+// ========== 多用户系统 ==========
+const AVATAR_COLORS = ['#4A90D9','#7B68EE','#E91E63','#FF9800','#4CAF50','#00BCD4','#FF5722','#9C27B0'];
+
+function getUsers(){
+  try { return JSON.parse(localStorage.getItem('cockpit_users') || '[]'); }
+  catch(e){ return []; }
+}
+
+function saveUsers(users){
+  localStorage.setItem('cockpit_users', JSON.stringify(users));
+}
+
+function generateUserId(){
+  return 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);
+}
+
+function loadUserList(){
+  const grid = document.getElementById('userGrid');
+  if(!grid){
+    setTimeout(loadUserList, 50);
+    return;
+  }
+  let users = getUsers();
+  let needsSave = false;
+
+  // 修补无名字的用户：从 renee_profile 或各自 profile 恢复
+  users = users.map((u, i) => {
+    if(!u.name || u.name === '未知'){
+      // 尝试从旧版 renee_profile 恢复
+      try {
+        const oldRaw = localStorage.getItem('renee_profile');
+        if(oldRaw){
+          const old = JSON.parse(oldRaw);
+          if(old.name){ u.name = old.name; needsSave = true; }
+        }
+      }catch(e){}
+      // 再试从用户自己的 profile 恢复
+      if((!u.name || u.name === '未知') && u.id){
+        try {
+          const pp = localStorage.getItem('cockpit_profile_' + u.id);
+          if(pp){
+            const p = JSON.parse(pp);
+            if(p.name){ u.name = p.name; needsSave = true; }
+          }
+        }catch(e){}
+      }
+      // 还不行就用编号
+      if(!u.name || u.name === '未知'){ u.name = '用户' + (i + 1); }
+    }
+    return u;
+  });
+  if(needsSave){ saveUsers(users); }
+
+  let html = '';
+
+  // 过滤掉"体验用户"（旧版遗留）
+  users = users.filter(u => u.name !== '体验用户');
+
+  // 只渲染注册用户
+  if(users.length === 0){
+    html = '<div style="text-align:center;padding:2px 0 4px;font-size:13px;color:rgba(180,210,255,0.35);letter-spacing:1px">还没有注册用户，点击下方创建</div>';
+  } else {
+    html += '<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">';
+    users.forEach((u, i) => {
+      const color = AVATAR_COLORS[i % AVATAR_COLORS.length];
+      const initial = (u.name || '?').charAt(0);
+      html += '<div class="user-item" onclick="loginUser(\'' + u.id + '\')">';
+      html += '<div class="user-avatar" style="background:' + color + '">' + initial + '</div>';
+      html += '<div class="user-name">' + escapeHtml(u.name || '用户' + (i+1)) + '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  grid.innerHTML = html;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function loginUser(userId){
+  const profileKey = 'cockpit_profile_' + userId;
+  const fullProfile = localStorage.getItem(profileKey);
+  if(!fullProfile){
+    alert('用户数据异常，请重新创建');
+    return;
+  }
+  try {
+    const parsed = JSON.parse(fullProfile);
+    // Set backward-compat keys
+    localStorage.setItem('renee_profile', JSON.stringify(parsed));
+    localStorage.setItem('cockpit_profile', fullProfile);
+    localStorage.setItem('cockpit_current_user', userId);
+    // Show success and redirect
+    document.getElementById('successName').textContent = '✨ ' + parsed.name + ' 的专属驾驶舱';
+    document.getElementById('successOverlay').classList.add('show');
+    setTimeout(function(){ window.location.href = 'shell.html'; }, 1800);
+  } catch(e){
+    alert('用户数据读取失败');
+  }
+}
+
+function showLoginView(){
+  document.getElementById('loginView').style.display = 'block';
+  document.getElementById('registerView').style.display = 'none';
+  document.getElementById('cardSubtitle').textContent = '欢迎回来，选择你的专属空间';
+  loadUserList();
+}
+
+function showRegisterForm(){
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('registerView').style.display = 'block';
+  document.getElementById('cardSubtitle').textContent = '创建新账户';
+}
+
+// ========== 密码哈希 ==========
+async function hashPassword(pw){
+  const enc = new TextEncoder().encode(pw);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// ========== 注册 ==========
+async function submitRegister(){
+  const username = document.getElementById('regUsername').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const nickname = document.getElementById('regNickname').value.trim();
+
+  if(!username){ alert('请输入登录用户名'); return; }
+  if(username.length < 2){ alert('用户名至少2个字符'); return; }
+  if(password.length < 6){ alert('密码至少6位'); return; }
+
+  // 检查用户名是否已存在
+  const users = getUsers();
+  if(users.some(u => u.username === username)){
+    alert('该用户名已存在，请换一个');
+    return;
+  }
+
+  const displayName = nickname || username;
+  const pwHash = await hashPassword(password);
+  const userId = generateUserId();
+
+  users.push({
+    id: userId,
+    username: username,
+    name: displayName,
+    avatar: users.length % AVATAR_COLORS.length,
+    createdAt: new Date().toISOString(),
+    pwHash: pwHash
+  });
+  saveUsers(users);
+
+  // 创建空profile
+  const profile = {
+    name: displayName,
+    gender: '',
+    birthYear: null, birthMonth: null, birthDay: null, birthHour: null,
+    bazi: null, city: '',
+    createdAt: new Date().toISOString(),
+    version: '2.0'
+  };
+  localStorage.setItem('cockpit_profile_' + userId, JSON.stringify(profile));
+
+  // 自动登录
+  localStorage.setItem('renee_profile', JSON.stringify(profile));
+  localStorage.setItem('cockpit_profile', JSON.stringify(profile));
+  localStorage.setItem('cockpit_current_user', userId);
+
+  document.getElementById('successName').textContent = '✨ ' + displayName + ' 的专属驾驶舱';
+  document.getElementById('successOverlay').classList.add('show');
+  setTimeout(function(){ window.location.href = 'shell.html'; }, 1800);
+}
+
+// ========== 登录 → 弹出密码框 ==========
+let _loginTargetId = null;
+
+function loginUser(userId){
+  const users = getUsers();
+  const u = users.find(x => x.id === userId);
+  if(!u){ alert('用户不存在'); return; }
+
+  // 无密码的用户（旧版迁移）直接进入
+  if(!u.pwHash){
+    doLogin(userId, u.name || '用户');
+    return;
+  }
+
+  _loginTargetId = userId;
+  document.getElementById('pwUserName').textContent = u.name || u.username;
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('passwordOverlay').style.display = 'flex';
+  setTimeout(function(){ document.getElementById('pwInput').focus(); }, 150);
+}
+
+async function verifyPassword(){
+  const input = document.getElementById('pwInput').value;
+  if(!input || input.length < 6){
+    document.getElementById('pwError').textContent = '密码至少6位';
+    return;
+  }
+
+  const users = getUsers();
+  const u = users.find(x => x.id === _loginTargetId);
+  if(!u){ closePasswordOverlay(); return; }
+
+  const hash = await hashPassword(input);
+  if(hash !== u.pwHash){
+    document.getElementById('pwError').textContent = '密码错误，请重试';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+    return;
+  }
+
+  closePasswordOverlay();
+  doLogin(_loginTargetId, u.name || u.username);
+}
+
+function closePasswordOverlay(){
+  document.getElementById('passwordOverlay').style.display = 'none';
+  _loginTargetId = null;
+}
+
+function doLogin(userId, displayName){
+  const profileKey = 'cockpit_profile_' + userId;
+  let profileStr = localStorage.getItem(profileKey);
+
+  // 如果用户profile不存在，尝试从 renee_profile 恢复
+  if(!profileStr){
+    const oldRaw = localStorage.getItem('renee_profile');
+    if(oldRaw){
+      try {
+        const old = JSON.parse(oldRaw);
+        if(old.name === displayName || !old.name){
+          profileStr = JSON.stringify({
+            name: displayName, gender: old.gender || '',
+            birthYear: old.birthYear || null, birthMonth: old.birthMonth || null,
+            birthDay: old.birthDay || null, birthHour: old.birthHour || null,
+            bazi: old.bazi || null, city: old.city || '',
+            createdAt: old.createdAt || new Date().toISOString(), version: '2.0'
+          });
+          localStorage.setItem(profileKey, profileStr);
+        }
+      } catch(e){}
+    }
+  }
+
+  // 还是没有就创建默认
+  if(!profileStr){
+    profileStr = JSON.stringify({
+      name: displayName,
+      gender: '', birthYear: null, birthMonth: null, birthDay: null, birthHour: null,
+      bazi: null, city: '',
+      createdAt: new Date().toISOString(), version: '2.0'
+    });
+    localStorage.setItem(profileKey, profileStr);
+  }
+
+  try {
+    const parsed = JSON.parse(profileStr);
+    localStorage.setItem('renee_profile', JSON.stringify(parsed));
+    localStorage.setItem('cockpit_profile', profileStr);
+    localStorage.setItem('cockpit_current_user', userId);
+    document.getElementById('successName').textContent = '✨ ' + displayName + ' 的专属驾驶舱';
+    var overlay = document.getElementById('successOverlay');
+    if(overlay) overlay.classList.add('show');
+    setTimeout(function(){ window.location.href = 'shell.html'; }, 1500);
+  } catch(e){
+    // 最后的兜底：直接用displayName创建最小profile
+    var fallback = JSON.stringify({name:displayName,gender:'',version:'2.0',createdAt:new Date().toISOString()});
+    localStorage.setItem(profileKey, fallback);
+    localStorage.setItem('renee_profile', fallback);
+    localStorage.setItem('cockpit_profile', fallback);
+    localStorage.setItem('cockpit_current_user', userId);
+    window.location.href = 'shell.html';
+  }
+}
+(function(){
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  const stars = [];
+  const STAR_COUNT = 300;
+
+  function resize(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  function createStars(){
+    stars.length = 0;
+    for(let i=0;i<STAR_COUNT;i++){
+      const layer = Math.random();
+      stars.push({
+        x: Math.random()*W, y: Math.random()*H,
+        r: layer<0.5 ? Math.random()*0.8+0.2 : layer<0.85 ? Math.random()*1.4+0.6 : Math.random()*2.2+1.2,
+        baseAlpha: Math.random()*0.5+0.3,
+        alpha: 0, speed: Math.random()*0.025+0.005,
+        phase: Math.random()*Math.PI*2,
+        twinkle: Math.random()>0.3,
+        color: Math.random()>0.88?'blue':Math.random()>0.75?'purple':Math.random()>0.6?'warm':'white'
+      });
+    }
+  }
+  let tick=0;
+  function draw(){
+    ctx.clearRect(0,0,W,H); tick++;
+    stars.forEach(s => {
+      s.alpha = s.twinkle
+        ? s.baseAlpha*(0.4+0.6*Math.sin(tick*s.speed+s.phase))
+        : s.baseAlpha*0.8;
+      if(Math.random()<0.0004){ s.alpha=1; }
+      const col = s.color==='blue'?'150,200,255':s.color==='purple'?'200,150,255':s.color==='warm'?'255,220,180':'255,255,255';
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(${col},${s.alpha})`; ctx.fill();
+      if(s.r>1.0 && s.alpha>0.4){
+        const grd = ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*(s.r>1.8?4:3));
+        grd.addColorStop(0,`rgba(${col},${s.alpha*0.2})`); grd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.beginPath(); ctx.arc(s.x,s.y,s.r*(s.r>1.8?4:3),0,Math.PI*2);
+        ctx.fillStyle=grd; ctx.fill();
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',function(){ resize(); createStars(); });
+  resize(); createStars(); draw();
+})();
+
+function skipToShell(){
+  const currentUser = localStorage.getItem('cockpit_current_user');
+  if(currentUser){
+    const profileKey = 'cockpit_profile_' + currentUser;
+    const profile = localStorage.getItem(profileKey) || localStorage.getItem('renee_profile');
+    if(profile) {
+      localStorage.setItem('renee_profile', profile);
+      localStorage.setItem('cockpit_profile', profile);
+      window.location.href = 'shell.html';
+      return;
+    }
+  }
+  if(localStorage.getItem('renee_profile')){
+    window.location.href = 'shell.html';
+    return;
+  }
+  alert('还没有配置信息，请先填写后进入');
+}
+
+function enterPreview(){
+  localStorage.setItem('renee_profile', JSON.stringify({
+    name:'体验用户',gender:'',avatar:0
+  }));
+  localStorage.setItem('cockpit_profile', JSON.stringify({
+    name:'体验用户',gender:'女',
+    birthYear:0,birthMonth:0,birthDay:0,birthHour:0,city:'',
+    bazi:{year:'--',month:'--',day:'--',hour:'--'},
+    createdAt:new Date().toISOString(),version:'1.0'
+  }));
+  localStorage.setItem('cockpit_current_user','__preview__');
+  window.location.href = 'shell.html';
+}
+
+// ========== 页面初始化 ==========
+(function init(){
+  // 检查是否已有登录用户 → 直接进驾驶舱
+  const currentUser = localStorage.getItem('cockpit_current_user');
+  if(currentUser && currentUser !== '__preview__'){
+    const profileKey = 'cockpit_profile_' + currentUser;
+    const profile = localStorage.getItem(profileKey);
+    if(profile){
+      localStorage.setItem('renee_profile', profile);
+      localStorage.setItem('cockpit_profile', profile);
+      window.location.href = 'shell.html';
+      return;
+    }
+  }
+
+  // 旧版兼容：有 renee_profile 但无多用户 → 迁移后也显示登录页
+  try {
+    const oldRaw = localStorage.getItem('renee_profile');
+    if(oldRaw && !localStorage.getItem('cockpit_current_user')){
+      const oldProfile = JSON.parse(oldRaw);
+      const oldUsers = getUsers();
+      // 跳过预览/游客类旧档案
+      if(oldUsers.length === 0 && oldProfile.name && oldProfile.name !== '体验用户'){
+        const oldId = 'user_legacy_' + Date.now();
+        oldUsers.push({ id: oldId, name: oldProfile.name, avatar: 0, createdAt: oldProfile.createdAt || new Date().toISOString() });
+        saveUsers(oldUsers);
+        localStorage.setItem('cockpit_profile_' + oldId, oldRaw);
+        localStorage.removeItem('cockpit_current_user');
+      }
+    }
+  } catch(e){ /* ignore migration errors */ }
+
+  // 初始化用户列表，无用户也可以新建
+  // 强制重新渲染以防DOM未就绪
+  setTimeout(function(){
+    var gridEl = document.getElementById('userGrid');
+    if(!gridEl || gridEl.innerHTML.trim() === '') {
+      loadUserList();
+    }
+  }, 100);
+
+  // 显示登录视图
+  showLoginView();
+})();
+</script>
+</body>
+</html>

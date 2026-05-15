@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="shell-title">专属驾驶舱</title>
+<style>
+:root {
+  --bg: #060b14;
+  --accent: #5eb8e6;
+  --accent2: #6fc4d8;
+  --text: #bcc8d8;
+  --dim: rgba(188,200,216,0.38);
+  --border: rgba(255,255,255,0.07);
+  --card: rgba(12,20,35,0.75);
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ height:100%; overflow:hidden; }
+
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg); color:var(--text);
+  transition: background 0.6s ease;
+}
+
+/* 背景 */
+.bg-gradient{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 10%,rgba(79,195,247,0.15) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 80%,rgba(179,136,255,0.1) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 60% at 50% 50%,rgba(80,219,234,0.06) 0%,transparent 70%),
+    var(--bg);
+  transition: background 0.6s ease;
+}
+
+/* ========== 外壳布局 ========== */
+.shell{
+  position:relative; z-index:1;
+  display:flex; flex-direction:column;
+  height:100vh;
+}
+
+/* ---- 顶部通栏 ---- */
+.topbar{
+  flex-shrink:0;
+  display:flex; align-items:center; gap:6px;
+  padding:12px 20px 10px;
+  background:rgba(6,11,20,0.88);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+  z-index:50;
+}
+.topbar-brand{
+  display:flex; align-items:center; gap:10px;
+  margin-right:8px;
+}
+.topbar-logo{
+  width:32px; height:32px; border-radius:50%;
+  background:linear-gradient(135deg,rgba(79,195,247,0.25),rgba(179,136,255,0.2));
+  border:2px solid rgba(79,195,247,0.35);
+  display:flex; align-items:center; justify-content:center; font-size:14px;
+}
+.topbar-title{
+  font-size:15px; font-weight:700;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+
+/* 导航链接 */
+.nav-pills{
+  display:flex; gap:4px; flex:1; overflow-x:auto;
+}
+.nav-pills::-webkit-scrollbar{display:none}
+.nav-pill{
+  display:flex; align-items:center; gap:6px;
+  padding:7px 14px; border-radius:12px;
+  text-decoration:none; color:var(--dim); font-size:14px; font-weight:500;
+  border:1px solid transparent; white-space:nowrap;
+  transition:all 0.25s;
+}
+.nav-pill:hover{
+  background:rgba(79,195,247,0.08);
+  border-color:rgba(79,195,247,0.15);
+  color:var(--text);
+}
+.nav-pill.active{
+  background:rgba(79,195,247,0.12);
+  border-color:rgba(79,195,247,0.25);
+  color:var(--accent);
+}
+.nav-pill .pill-icon{font-size:14px}
+
+/* ---- iframe 容器 ---- */
+.iframe-wrap{
+  flex:1; overflow:hidden;
+  background:var(--bg);
+  transition: background 0.6s ease;
+  position:relative; z-index:1;
+}
+#iframe-main{
+  width:100%; height:100%; border:none;
+  display:block;
+  position:relative; z-index:1;
+}
+
+/* ========== 桌面宠物（龙虾 虾虾） ========== */
+#pet-container{
+  position:fixed;
+  bottom:10px; right:16px;
+  user-select:none; cursor:pointer;
+  pointer-events:all;
+  transition:left 0.05s linear;
+  z-index:200;
+}
+#pet-canvas{
+  display:block;
+  filter:drop-shadow(0 4px 20px rgba(79,195,247,0.4));
+  transition:filter 0.3s;
+}
+#pet-container:hover #pet-canvas{
+  filter:drop-shadow(0 6px 28px rgba(79,195,247,0.7));
+}
+#pet-bubble{
+  position:fixed; z-index:201;
+  transform:translateX(-50%);
+  background:rgba(12,20,35,0.97);
+  border:1px solid rgba(79,195,247,0.35);
+  border-radius:14px 14px 14px 4px;
+  padding:9px 13px; font-size:12px; color:var(--text);
+  max-width:220px; white-space:normal; line-height:1.5;
+  backdrop-filter:blur(14px);
+  pointer-events:none; opacity:0;
+  transition:opacity 0.3s;
+  box-shadow:0 8px 24px rgba(0,0,0,0.5);
+}
+#pet-bubble.show{
+  opacity:1;
+}
+#pet-bubble::after{
+  content:''; position:absolute; bottom:-7px; left:50%;
+  transform:translateX(-50%);
+  border-left:7px solid transparent;
+  border-right:7px solid transparent;
+  border-top:7px solid rgba(79,195,247,0.35);
+}
+/* ========== 星空粒子层 ========== */
+#starfield{
+  position:fixed; inset:0; z-index:0;
+  pointer-events:none !important;
+  user-select:none;
+}
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<div class="bg-gradient"></div>
+
+<div class="shell">
+
+  <!-- 顶部导航 -->
+  <nav class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">🦞</div>
+      <div class="topbar-title" id="shell-title">专属驾驶舱</div>
+    </div>
+    <div class="nav-pills" id="navPills">
+      <a class="nav-pill active" data-page="hub" href="#" onclick="navigate('hub');return false">
+        <span class="pill-icon">🏠</span>首页
+      </a>
+      <a class="nav-pill" data-page="fortune" href="#" onclick="navigate('fortune');return false">
+        <span class="pill-icon">🔮</span>命理
+      </a>
+      <a class="nav-pill" data-page="moyu" href="#" onclick="navigate('moyu');return false">
+        <span class="pill-icon">🎮</span>摸鱼
+      </a>
+      <a class="nav-pill" data-page="health" href="#" onclick="navigate('health');return false">
+        <span class="pill-icon">💧</span>健康
+      </a>
+      <a class="nav-pill" data-page="work" href="#" onclick="navigate('work');return false">
+        <span class="pill-icon">💼</span>工作
+      </a>
+      <a class="nav-pill" data-page="jingzuan" href="#" onclick="navigate('jingzuan');return false">
+        <span class="pill-icon">💎</span>金钻
+      </a>
+      <a class="nav-pill" data-page="enterprise" href="#" onclick="navigate('enterprise');return false">
+        <span class="pill-icon">🎯</span>猎场
+      </a>
+      <a class="nav-pill" data-page="track" href="#" onclick="navigate('track');return false">
+        <span class="pill-icon">📋</span>追踪
+      </a>
+      <a class="nav-pill" data-page="news" href="#" onclick="navigate('news');return false">
+        <span class="pill-icon">📰</span>早报
+      </a>
+      <a class="nav-pill" data-page="learn" href="#" onclick="navigate('learn');return false">
+        <span class="pill-icon">📚</span>学习
+      </a>
+      <a class="nav-pill" data-page="inspire" href="#" onclick="navigate('inspire');return false">
+        <span class="pill-icon">💡</span>灵感
+      </a>
+    </div>
+    <!-- 右侧：切换用户 / 退出登录 -->
+    <div style="margin-left:auto; flex-shrink:0; display:flex; gap:4px;">
+      <a class="nav-pill" href="#" onclick="switchUser();return false" style="font-size:13px;" title="切换用户">
+        <span>🔄</span><span id="switch-user-name"></span>
+      </a>
+      <a class="nav-pill" href="#" onclick="logoutUser();return false" style="font-size:13px;" title="退出登录">
+        <span>退出登录</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- iframe 内容区 -->
+  <div class="iframe-wrap">
+    <iframe id="iframe-main" src="hub.html"></iframe>
+  </div>
+
+</div>
+
+<!-- 龙虾 虾虾（永远在最上层） -->
+<div id="pet-container" onclick="onPetClick()">
+  <canvas id="pet-canvas" width="100" height="100"></canvas>
+</div>
+<div id="pet-bubble"></div>
+
+<script>
+// ============ 初始化：检查用户profile ============
+(function initProfile(){
+  const isPreview = window.location.search.indexOf('preview=1') >= 0;
+  const raw = localStorage.getItem('renee_profile');
+  if(!raw && !isPreview){ window.location.href = 'setup.html'; return; }
+  // 预览模式：无 profile 时使用默认演示数据
+  if(!raw && isPreview){
+    window.__PROFILE__ = { name: '体验用户', gender: '' };
+    const t = document.getElementById('shell-title');
+    if(t) t.textContent = '体验用户的驾驶舱';
+    const sw = document.getElementById('switch-user-name');
+    if(sw) sw.textContent = '体验用户';
+    return;
+  }
+  try {
+    const p = JSON.parse(raw);
+    const name = p.name || '访客';
+    // 顶部标题
+    const t = document.getElementById('shell-title');
+    if(t) t.textContent = name + '的驾驶舱';
+    // 底部署名
+    const fn = document.getElementById('footer-name');
+    if(fn) fn.textContent = name + ' & AI';
+    const sw = document.getElementById('switch-user-name');
+    if(sw) sw.textContent = name;
+    window.__PROFILE__ = p;
+  } catch(e){ window.location.href = 'setup.html'; }
+})();
+
+function showConfirm(msg,callback){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)';
+  ov.innerHTML='<div style="background:linear-gradient(145deg,#0d1f35,#091520);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:28px 32px;max-width:360px;width:90%;text-align:center"><div style="font-size:15px;color:#fff;font-weight:600;margin-bottom:6px">⚠️ 提示</div><div style="font-size:13px;color:var(--dim);margin-bottom:20px;line-height:1.6">'+msg+'</div><div style="display:flex;gap:10px;justify-content:center"><button id="scConfirm" style="padding:8px 28px;border-radius:12px;border:none;background:#00b4d8;color:#fff;font-size:13px;font-weight:600;cursor:pointer">确定</button><button id="scCancel" style="padding:8px 28px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.5);font-size:13px;cursor:pointer">取消</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#scConfirm').onclick=function(){ document.body.removeChild(ov); if(callback) callback(); };
+  ov.querySelector('#scCancel').onclick=function(){ document.body.removeChild(ov); };
+}
+
+function switchUser(){
+  var isPreview = window.location.search.indexOf('preview=1') >= 0;
+  var msg = isPreview ? '退出预览模式？' : '切换用户将清空当前配置，重新填写？';
+  showConfirm(msg, function(){
+    localStorage.removeItem('renee_profile');
+    localStorage.removeItem('cockpit_profile');
+    localStorage.removeItem('cockpit_current_user');
+    // 清除演示数据
+    ['cockpit_water','cockpit_work_todos_v2','cockpit_ideas','cockpit_job_tracker',
+     'cockpit_learn_progress','cockpit_sidebar_config','cockpit_sound_config',
+     'cockpit_weather_city','cockpit_calendar_events'].forEach(function(k){
+      localStorage.removeItem(k);
+    });
+    window.location.href = 'setup.html';
+  });
+}
+function logoutUser(){
+  showConfirm('确定退出登录？', function(){
+    localStorage.removeItem('renee_profile');
+    localStorage.removeItem('cockpit_profile');
+    localStorage.removeItem('cockpit_current_user');
+    window.location.href = 'setup.html';
+  });
+}
+
+// ============ 导航 ============
+let currentPage = 'hub';
+
+function navigate(page){
+  currentPage = page;
+  document.getElementById('iframe-main').src = page + '.html';
+  // 更新顶部导航高亮
+  document.querySelectorAll('.nav-pill').forEach(el=>{
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+}
+
+// 监听 iframe 内部消息
+window.addEventListener('message', e => {
+  if(!e.data || typeof e.data !== 'object') return;
+  if(e.data.type === 'cockpit-nav'){
+    navigate(e.data.page);
+  }
+  if(e.data.type === 'cockpit-msg'){
+    petSay(e.data.text || '收到消息 🦞', 3000);
+  }
+  if(e.data.type === 'cockpit-loaded'){
+    // 页面加载完，同步导航高亮
+    const pageName = e.data.page;
+    document.querySelectorAll('.nav-pill').forEach(el=>{
+      el.classList.toggle('active', el.dataset.page === pageName);
+    });
+    currentPage = pageName;
+  }
+});
+
+// iframe 加载完成后，同步导航状态
+document.getElementById('iframe-main').addEventListener('load', function(){
+  try {
+    // 通知 iframe 知道自己的名字（用于子页面内嵌链接）
+    const pageName = this.src.split('/').pop().replace('.html','');
+    // 同步导航高亮
+    document.querySelectorAll('.nav-pill').forEach(el=>{
+      el.classList.toggle('active', el.dataset.page === pageName);
+    });
+    currentPage = pageName;
+  } catch(e){}
+});
+
+// ============ 桌面宠物（龙虾 虾虾） ============
+const petCanvas = document.getElementById('pet-canvas');
+const petCtx = petCanvas.getContext('2d');
+let petAnim = 0, petBlink = 0;
+
+const SKINS = [
+  { name:'经典红', body:'#e74c3c', dark:'#c0392b', light:'#ff6b5b' },
+  { name:'深海蓝', body:'#2980b9', dark:'#1a5276', light:'#5dade2' },
+  { name:'翡翠绿', body:'#27ae60', dark:'#1e8449', light:'#52be80' },
+  { name:'神秘紫', body:'#8e44ad', dark:'#6c3483', light:'#bb8fce' },
+  { name:'暖橙橘', body:'#e67e22', dark:'#ca6f1e', light:'#f0a500' },
+  { name:'粉糖果', body:'#e91e8c', dark:'#ad1457', light:'#f48fb1' },
+];
+const THEMES = [
+  { name:'清冷蓝', accent:'#4fc3f7', bg:'#040c1a', gradient:'rgba(79,195,247,0.1),rgba(100,150,255,0.06)' },
+  { name:'极光紫', accent:'#ce93d8', bg:'#0a0618', gradient:'rgba(179,136,255,0.12),rgba(206,147,216,0.06)' },
+  { name:'暮光金', accent:'#d4a853', bg:'#100d06', gradient:'rgba(212,168,83,0.1),rgba(255,200,100,0.05)' },
+  { name:'森林绿', accent:'#52c9a4', bg:'#050f0c', gradient:'rgba(82,201,164,0.1),rgba(100,220,180,0.05)' },
+  { name:'玫瑰粉', accent:'#f48fb1', bg:'#0f0610', gradient:'rgba(244,143,177,0.1),rgba(255,182,210,0.06)' },
+  { name:'深海蓝', accent:'#5c8fdb', bg:'#020b18', gradient:'rgba(92,143,219,0.12),rgba(150,200,255,0.07)' },
+  { name:'暗夜青', accent:'#26c6da', bg:'#021015', gradient:'rgba(38,198,218,0.1),rgba(80,230,245,0.06)' },
+];
+
+let curSkin  = parseInt(localStorage.getItem('cockpit_skin') || localStorage.getItem('petSkin')  || '0');
+let curTheme = parseInt(localStorage.getItem('cockpit_theme') || localStorage.getItem('petTheme') || '0');
+
+function applyTheme(idx){
+  curTheme = idx;
+  localStorage.setItem('petTheme', idx);
+  localStorage.setItem('cockpit_theme', idx);
+  const t = THEMES[idx];
+  document.documentElement.style.setProperty('--accent', t.accent);
+  document.documentElement.style.setProperty('--bg', t.bg);
+  document.documentElement.style.setProperty('--accent2', t.accent+'aa');
+  // 更新星空层透明度（深色主题星星更亮）
+  document.getElementById('starfield').style.opacity = '1';
+  // 更新渐变背景
+  const grad = document.querySelector('.bg-gradient');
+  if(grad && t.gradient){
+    grad.style.background = `
+      radial-gradient(ellipse 60% 50% at 20% 10%, ${t.gradient.split(',')[0]} 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, ${t.gradient.split(',')[1].replace('rgba','rgba').replace('0.06)','0.04)')} 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 50% 50%, ${t.accent}08 0%, transparent 70%)
+    `;
+  }
+  document.querySelectorAll('.theme-dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+}
+
+// ============ 皮肤切换（由 hub.html 换肤面板触发）============
+function applySkin(idx){
+  curSkin = idx;
+  localStorage.setItem('petSkin', idx);
+  localStorage.setItem('cockpit_skin', idx);
+}
+
+// 监听子页面消息
+window.addEventListener('message', function(e){
+  if(!e.data || !e.data.type) return;
+  if(e.data.type === 'skin-change'){
+    applySkin(e.data.skin);
+  }
+  if(e.data.type === 'theme-change'){
+    applyTheme(e.data.theme);
+  }
+  if(e.data.type === 'cockpit-msg'){
+    petSay(e.data.text, 3500);
+  }
+});
+
+// 游走状态
+let petX = window.innerWidth * 0.7;
+let petDir = -1; // -1 向左, 1 向右
+let petSpeed = 0.6;
+let petPause = 0;
+let petJump = 0, petJumpV = 0;
+const PET_W = 100;
+
+function petWalk(){
+  if(petPause > 0){ petPause--; return; }
+  if(Math.random() < 0.003){ petPause = 80 + Math.floor(Math.random()*120); return; }
+  if(petJump===0 && Math.random()<0.002){ petJumpV = -6; }
+  petJump += petJumpV;
+  petJumpV += 0.4;
+  if(petJump >= 0){ petJump = 0; petJumpV = 0; }
+  petX += petDir * petSpeed;
+  const maxX = window.innerWidth - PET_W - 10;
+  if(petX <= 10){ petX = 10; petDir = 1; }
+  if(petX >= maxX){ petX = maxX; petDir = -1; }
+  const el = document.getElementById('pet-container');
+  el.style.left = petX + 'px';
+  el.style.bottom = (10 - petJump) + 'px';
+  el.style.transform = petDir > 0 ? 'scaleX(-1)' : 'scaleX(1)';
+  // Position bubble directly above the lobster
+  var bubbleEl = document.getElementById('pet-bubble');
+  var bubbleBottom = (10 - petJump) + 100 + 8;
+  bubbleEl.style.left = (petX + 50) + 'px';
+  bubbleEl.style.bottom = bubbleBottom + 'px';
+  bubbleEl.style.transform = 'translateX(-50%)';
+}
+
+function drawLobster(t){
+  const ctx = petCtx;
+  const s = SKINS[curSkin];
+  ctx.clearRect(0,0,100,100);
+  const swing = Math.sin(t*.04)*.025;
+  const isWalking = petPause === 0;
+  ctx.save();
+  ctx.translate(50,55);
+  ctx.rotate(swing);
+
+  // 尾巴
+  ctx.save();
+  ctx.fillStyle = s.dark;
+  const tailFan = [[-12,22],[-6,25],[0,26],[6,25],[12,22]];
+  tailFan.forEach(([x,y])=>{
+    ctx.beginPath(); ctx.ellipse(x,y+Math.sin(t*.05)*2,5,3.5,(x/25),0,Math.PI*2); ctx.fill();
+  });
+  ctx.restore();
+
+  // 身体
+  ctx.save();
+  const bodyGrad = ctx.createRadialGradient(-2,-4,4,-2,-4,20);
+  bodyGrad.addColorStop(0,s.light);
+  bodyGrad.addColorStop(1,s.body);
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath(); ctx.ellipse(-2,-2,14,18,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+  for(let i=0;i<4;i++){
+    ctx.beginPath(); ctx.ellipse(-2,-2+(i*5)-8,10-i,1.8,0,0,Math.PI); ctx.stroke();
+  }
+  ctx.restore();
+
+  // 头
+  ctx.save();
+  ctx.fillStyle = s.body;
+  ctx.beginPath(); ctx.ellipse(-2,-18,11,9,0,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // 眼睛
+  const blinkH = petBlink>0 ? 0.5 : 4;
+  ctx.save();
+  ctx.fillStyle='#1a1a2e';
+  ctx.beginPath(); ctx.ellipse(-7,-19,3,blinkH,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(3,-19,3,blinkH,0,0,Math.PI*2); ctx.fill();
+  if(petBlink===0){
+    ctx.fillStyle='rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(-6,-20,1.2,1.5,-.3,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4,-20,1.2,1.5,-.3,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  // 触须
+  ctx.save();
+  ctx.strokeStyle=s.dark; ctx.lineWidth=1.5;
+  const antWave = Math.sin(t*.07)*4;
+  ctx.beginPath(); ctx.moveTo(-7,-25); ctx.quadraticCurveTo(-18,-34,-22-antWave,-42+Math.sin(t*.06)*3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3,-25); ctx.quadraticCurveTo(14,-34,18+antWave,-42+Math.sin(t*.06+1)*3); ctx.stroke();
+  ctx.restore();
+
+  // 大钳
+  const clawSwing = isWalking ? Math.sin(t*.06)*8 : Math.sin(t*.02)*3;
+  ctx.save();
+  ctx.fillStyle=s.body;
+  ctx.beginPath(); ctx.ellipse(-22,-6+clawSwing,10,7,-.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=s.dark;
+  ctx.beginPath(); ctx.ellipse(-29,-3+clawSwing,6,4.5,-.3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=s.body;
+  ctx.beginPath(); ctx.ellipse(18,-6-clawSwing,10,7,.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=s.dark;
+  ctx.beginPath(); ctx.ellipse(25,-3-clawSwing,6,4.5,.3,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  // 腿
+  ctx.save();
+  ctx.strokeStyle=s.dark; ctx.lineWidth=2;
+  for(let i=0;i<3;i++){
+    const ls = isWalking ? Math.sin(t*.1+i*1.2)*5 : 0;
+    ctx.beginPath(); ctx.moveTo(-12,2+i*7); ctx.lineTo(-22,10+i*5+ls); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8,2+i*7); ctx.lineTo(18,10+i*5-ls); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+function petLoop(){
+  petAnim++;
+  if(petAnim%100===0){ petBlink=8; }
+  if(petBlink>0) petBlink--;
+  petWalk();
+  drawLobster(petAnim);
+  requestAnimationFrame(petLoop);
+}
+petLoop();
+
+// 点击龙虾 → 说话
+function onPetClick(){
+  const msg = bubbles[Math.floor(Math.random()*bubbles.length)];
+  petSay(msg, 3500);
+}
+
+// 双击 → 切换主题
+petCanvas.addEventListener('dblclick', e=>{
+  e.stopPropagation();
+  applyTheme((curTheme+1) % THEMES.length);
+  petSay('换了个主题风格 ' + THEMES[(curTheme+1)%THEMES.length].name + ' ✨', 2500);
+});
+
+// 宠物说话
+const bubbles=[
+  '嗨，下班还有一会儿，先规划一下今天的任务？',
+  '记得喝水哦 💧',
+  '今天工作辛苦了！记得休息一下 🌊',
+  '有什么灵感可以去摸鱼舱记录一下~',
+  '今日运势不错哦 🔮',
+  '今日早报更新了，快去看看 📰',
+  '劳动法知识学起来 📚',
+  '新的一天，从学习开始 ✨',
+  '我是虾虾，你最可靠的小龙虾 🦞',
+  '切换舱我不会消失哦，一直陪着你 🦞',
+  '工作舱里有今天的待办事项 💼',
+  '今天的日期是 ' + new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'}) + ' 📅',
+  '下班倒计时开始了，一起加油 ⏱️',
+  '早报舱有今天的资讯，看看有什么新鲜事 📰',
+  '学习舱里劳动法知识，记得有空看看 📖',
+  '点击右上角可以换皮肤和主题哦 🎨',
+];
+let bubbleTimer;
+function petSay(text,duration=3000){
+  const el = document.getElementById('pet-bubble');
+  el.textContent = text; el.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(()=>el.classList.remove('show'),duration);
+}
+function randomBubble(){
+  petSay(bubbles[Math.floor(Math.random()*bubbles.length)], 3500);
+}
+setInterval(randomBubble, 40000);
+setTimeout(()=>{
+  const nm = (window.__PROFILE__ && window.__PROFILE__.name) || '朋友';
+  petSay('欢迎回来 ' + nm + '！今天也加油 🦞', 3000);
+}, 1500);
+
+// 初始化主题
+applyTheme(curTheme);
+
+// ============ 星空粒子系统（增强版） ============
+(function(){
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+
+  // ---- 星星 ----
+  const STAR_COUNT = 450;
+  const stars = [];
+  let tick = 0;
+
+  // ---- 流星 ----
+  const meteors = [];
+  let meteorTimer = 0;
+
+  // ---- 鼠标拖尾 ----
+  const trails = [];
+  let mouseX = -999, mouseY = -999;
+
+  // ---- 闪星（随机爆发） ----
+  const flashes = [];
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function createStars(){
+    stars.length = 0;
+    for(let i=0;i<STAR_COUNT;i++){
+      const layer = Math.random();
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: layer < 0.5 ? Math.random()*0.8+0.2       // 远景：小
+                 : layer < 0.85 ? Math.random()*1.4+0.6  // 中景：中
+                                : Math.random()*2.2+1.2,  // 近景：大
+        baseAlpha: Math.random()*0.5+0.3,
+        alpha: 0,
+        speed: Math.random()*0.025+0.005,
+        phase: Math.random()*Math.PI*2,
+        twinkle: Math.random() > 0.3,
+        color: Math.random()>0.88?'blue':Math.random()>0.75?'purple':Math.random()>0.6?'warm':'white'
+      });
+    }
+  }
+
+  function spawnMeteor(){
+    const startX = Math.random()*W*1.2 - W*0.1;
+    const startY = Math.random()*H*0.5;
+    const angle = Math.PI/4 + Math.random()*Math.PI/6;
+    const len = 80 + Math.random()*120;
+    meteors.push({
+      x: startX, y: startY,
+      vx: Math.cos(angle)*len*0.03,
+      vy: Math.sin(angle)*len*0.03,
+      len: len,
+      alpha: 1,
+      life: 1,
+      width: Math.random()*1.5+0.5
+    });
+  }
+
+  function spawnFlash(x, y){
+    flashes.push({ x, y, r:0, alpha:1, life:1 });
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    tick++;
+    meteorTimer++;
+
+    // 随机生成流星（每2-5秒一颗）
+    if(meteorTimer > 120 + Math.random()*180){ meteorTimer=0; spawnMeteor(); }
+
+    // 绘制星星
+    stars.forEach(s => {
+      if(s.twinkle){
+        s.alpha = s.baseAlpha * (0.4 + 0.6*Math.sin(tick*s.speed + s.phase));
+      } else {
+        s.alpha = s.baseAlpha * 0.8;
+      }
+
+      // 偶尔闪一下
+      if(Math.random() < 0.0005){ s.alpha = 1; }
+
+      const col = s.color==='blue'?'150,200,255':s.color==='purple'?'200,150,255':s.color==='warm'?'255,220,180':'255,255,255';
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${col},${s.alpha})`;
+      ctx.fill();
+
+      // 光晕（中等以上星星）
+      if(s.r > 1.0 && s.alpha > 0.4){
+        const glowR = s.r * (s.r > 1.8 ? 4 : 3);
+        const grad = ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,glowR);
+        grad.addColorStop(0, `rgba(${col},${s.alpha*0.2})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, glowR, 0, Math.PI*2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // 十字光芒（大星星）
+      if(s.r > 1.8 && s.alpha > 0.7){
+        ctx.strokeStyle = `rgba(${col},${s.alpha*0.3})`;
+        ctx.lineWidth = 0.5;
+        const len = s.r * 3;
+        ctx.beginPath(); ctx.moveTo(s.x-len,s.y); ctx.lineTo(s.x+len,s.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s.x,s.y-len); ctx.lineTo(s.x,s.y+len); ctx.stroke();
+      }
+    });
+
+    // 绘制流星
+    for(let i=meteors.length-1;i>=0;i--){
+      const m = meteors[i];
+      m.x += m.vx; m.y += m.vy;
+      m.life -= 0.025;
+      m.alpha = m.life;
+
+      if(m.life <= 0){ meteors.splice(i,1); continue; }
+
+      // 流星尾渐变
+      const grad = ctx.createLinearGradient(m.x, m.y, m.x-m.vx*5, m.y-m.vy*5);
+      grad.addColorStop(0, `rgba(200,230,255,${m.alpha})`);
+      grad.addColorStop(0.4, `rgba(150,200,255,${m.alpha*0.5})`);
+      grad.addColorStop(1, 'rgba(100,150,255,0)');
+
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x-m.vx*5, m.y-m.vy*5);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = m.width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // 流星头亮点
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.width*0.7, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(255,255,255,${m.alpha})`;
+      ctx.fill();
+    }
+
+    // 鼠标拖尾粒子
+    for(let i=trails.length-1;i>=0;i--){
+      const t = trails[i];
+      t.life -= 0.04;
+      t.x += (mouseX - t.x)*0.05;
+      t.y += (mouseY - t.y)*0.05;
+      if(t.life <= 0){ trails.splice(i,1); continue; }
+
+      const col = t.color==='blue'?'130,200,255':t.color==='purple'?'200,130,255':'200,230,255';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.r*t.life, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${col},${t.life*0.5})`;
+      ctx.fill();
+    }
+
+    // 闪星爆发效果
+    for(let i=flashes.length-1;i>=0;i--){
+      const f = flashes[i];
+      f.r += 1.5; f.life -= 0.04; f.alpha = f.life;
+      if(f.life <= 0){ flashes.splice(i,1); continue; }
+
+      const grad = ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);
+      grad.addColorStop(0, `rgba(255,255,255,${f.alpha*0.6})`);
+      grad.addColorStop(0.3, `rgba(180,220,255,${f.alpha*0.3})`);
+      grad.addColorStop(1, 'rgba(100,150,255,0)');
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // 光芒十字
+      ctx.strokeStyle = `rgba(255,255,255,${f.alpha*0.5})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(f.x-f.r*1.5,f.y); ctx.lineTo(f.x+f.r*1.5,f.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(f.x,f.y-f.r*1.5); ctx.lineTo(f.x,f.y+f.r*1.5); ctx.stroke();
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  // 鼠标移动 → 生成拖尾粒子
+  canvas.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    const colors = ['blue','purple','white'];
+    trails.push({
+      x: mouseX, y: mouseY,
+      r: Math.random()*3+1,
+      life: 1,
+      color: colors[Math.floor(Math.random()*colors.length)]
+    });
+    // 随机闪星
+    if(Math.random() < 0.008){ spawnFlash(mouseX, mouseY); }
+  });
+
+  canvas.addEventListener('mouseleave', ()=>{ mouseX=-999; mouseY=-999; });
+
+  window.addEventListener('resize', ()=>{ resize(); createStars(); });
+  resize(); createStars(); draw();
+})();
+// ============ 音效系统 ============
+var soundCfg=JSON.parse(localStorage.getItem('cockpit_sound_config')||'{"enabled":false,"type":"keys","volume":0.3}');
+function playKeyClick(){
+  if(!soundCfg.enabled) return;
+  try{
+    var ctx=new(window.AudioContext||window.webkitAudioContext)();
+    var osc=ctx.createOscillator();
+    var gain=ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type='triangle';
+    osc.frequency.value=600+Math.random()*300;
+    gain.gain.setValueAtTime(soundCfg.volume*0.12,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.06);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime+0.06);
+  }catch(e){}
+}
+// 给所有导航按钮添加点击音效
+document.addEventListener('click',function(e){
+  if(soundCfg.enabled&&e.target.closest('.nav-pill,.nav-link,.module-card,.tab-btn')){
+    playKeyClick();
+  }
+});
+// 监听设置面板发来的音效配置
+window.addEventListener('message',function(e){
+  if(e.data&&e.data.type==='sound-config'){
+    soundCfg=e.data.config;
+    localStorage.setItem('cockpit_sound_config',JSON.stringify(soundCfg));
+  }
+});
+
+// ============ 退出登录 ============
+function showConfirm(msg, onConfirm){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)';
+  ov.innerHTML='<div style="background:linear-gradient(145deg,#0d1f35,#091520);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:28px 32px;text-align:center;max-width:320px">'
+    +'<div style="font-size:15px;color:#fff;font-weight:600;margin-bottom:6px">⚠️ 提示</div>'
+    +'<div style="font-size:13px;color:var(--dim);margin-bottom:20px;line-height:1.6">'+msg+'</div>'
+    +'<div style="display:flex;gap:10px;justify-content:center">'
+    +'<button id="confirmYes" style="padding:8px 24px;border-radius:12px;border:none;background:#00b4d8;color:#fff;font-size:13px;font-weight:600;cursor:pointer">确定</button>'
+    +'<button id="confirmNo" style="padding:8px 24px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.5);font-size:13px;cursor:pointer">取消</button>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#confirmYes').onclick=function(){ document.body.removeChild(ov); if(onConfirm) onConfirm(); };
+  ov.querySelector('#confirmNo').onclick=function(){ document.body.removeChild(ov); };
+}
+function logoutUser(){
+  showConfirm('确定退出登录？', function(){
+    localStorage.removeItem('cockpit_profile');
+    localStorage.removeItem('cockpit_current_user');
+    localStorage.removeItem('renee_profile');
+    window.location.href = 'setup.html';
+  });
+}
+</script>
+
+<!-- 系统署名 -->
+<div style="
+  position:fixed; bottom:10px; left:0; right:0; z-index:10;
+  text-align:center; font-size:11px;
+  color:rgba(150,180,220,0.28); letter-spacing:0.5px;
+  pointer-events:none;">
+  由 <span style="color:rgba(150,180,220,0.38)">Renee</span> & <span style="color:rgba(150,180,220,0.38)">WorkBuddy</span> 携手完成 · 联系方式：supertina@foxmail.com
+</div>
+</body>
+</html>

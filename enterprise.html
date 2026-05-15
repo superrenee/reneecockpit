@@ -1,0 +1,1298 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎯 猎场 — 周边企业分析</title>
+<style>
+  :root {
+    --bg: #06090f;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --gold: #e8c96a;
+    --ice: #7dd3fc;
+    --dim: rgba(255,255,255,0.35);
+    --green: #86efac;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --accent: #ff8a65;
+    --accent2: #ffb088;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 0%, rgba(120,180,255,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 100%, rgba(232,201,106,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* === HEADER === */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,9,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    height: 52px !important; padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .topbar-title {
+    font-size: 18px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .topbar-sub{font-size:11px;color:var(--dim);margin-top:2px}
+  .topbar-back {
+    background: var(--card); border: 1px solid var(--border); color: var(--dim);
+    padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 12px;
+    text-decoration: none; transition: all 0.2s; flex-shrink: 0;
+  }
+  .topbar-back:hover { border-color: var(--gold); color: var(--gold); }
+  .header-stats {
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .header-stat strong { color: var(--ice); margin-right: 3px; }
+  .action-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 12px;
+    text-decoration: none; display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .action-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .action-btn.gold { border-color: rgba(232,201,106,0.3); color: #e8c96a; }
+  .action-btn.gold:hover { border-color: rgba(232,201,106,0.6); color: #f0d878; }
+  .main-wrap { position: relative; z-index: 1; padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+
+  /* === SECTION: NETWORK MAP === */
+  .section-label {
+    font-size: 11px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    color: var(--text);
+    font-size: 13px;
+    width: 200px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--gold); }
+  .filter-pill {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--dim);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-pill.active, .filter-pill:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(232,201,106,0.06);
+  }
+
+  /* Network Map */
+  .map-container {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .map-canvas-wrap {
+    position: relative;
+    height: 420px;
+    cursor: grab;
+    user-select: none;
+  }
+  .map-canvas-wrap:active { cursor: grabbing; }
+  #networkCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Center marker */
+  .center-marker {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .center-pin {
+    font-size: 28px;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(255,200,100,0.6));
+  }
+  .center-label {
+    font-size: 10px;
+    color: var(--gold);
+    background: rgba(6,9,15,0.8);
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  /* Legend */
+  .map-legend {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(6,9,15,0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    backdrop-filter: blur(8px);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--dim);
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Tooltip */
+  .map-tooltip {
+    position: absolute;
+    background: rgba(10,14,24,0.95);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 10;
+    min-width: 160px;
+    backdrop-filter: blur(8px);
+  }
+  .map-tooltip.show { opacity: 1; }
+  .tooltip-name { font-size: 13px; font-weight: 600; color: var(--gold); margin-bottom: 4px; }
+  .tooltip-info { color: var(--dim); line-height: 1.6; }
+  .tooltip-info span { color: var(--ice); }
+
+  /* Compass */
+  .map-compass {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    background: rgba(6,9,15,0.85);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    backdrop-filter: blur(8px);
+  }
+
+  /* === RIGHT PANEL: Detail Card === */
+  .detail-panel {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 280px;
+    background: rgba(10,14,24,0.95);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    opacity: 0;
+    transform: translateX(10px);
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: none;
+    z-index: 5;
+    backdrop-filter: blur(12px);
+  }
+  .detail-panel.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .detail-name { font-size: 15px; font-weight: 700; color: var(--gold); line-height: 1.3; }
+  .detail-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: rgba(232,201,106,0.1);
+    border: 1px solid rgba(232,201,106,0.25);
+    color: var(--gold);
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 8px;
+    margin-top: 2px;
+  }
+  .detail-close {
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px;
+    transition: color 0.2s;
+  }
+  .detail-close:hover { color: var(--red); }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .detail-item {
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+  }
+  .detail-item .label { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .detail-item .value { font-size: 13px; color: var(--text); font-weight: 600; }
+  .detail-item .value.highlight { color: var(--ice); }
+  .detail-item .value.good { color: var(--green); }
+  .detail-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .detail-tag {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .detail-desc {
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.6;
+    margin-bottom: 12px;
+    padding: 8px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .detail-actions { display: flex; gap: 8px; }
+  .detail-btn {
+    flex: 1;
+    padding: 7px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 11px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .detail-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .detail-btn.primary {
+    background: rgba(232,201,106,0.1);
+    border-color: rgba(232,201,106,0.3);
+    color: var(--gold);
+  }
+  .detail-btn.primary:hover { background: rgba(232,201,106,0.18); }
+
+  /* === SECTION: TABLE === */
+  .table-section { margin-top: 8px; }
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .table-title { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .table-count {
+    font-size: 11px;
+    color: var(--dim);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .table-controls { display: flex; gap: 8px; align-items: center; }
+  .table-search {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--text);
+    font-size: 12px;
+    width: 180px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .table-search:focus { border-color: var(--gold); }
+  .table-filter {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--dim);
+    font-size: 12px;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .table-filter:focus { border-color: var(--gold); }
+  .table-filter option { background: #0a0e18; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead th {
+    background: rgba(255,255,255,0.02);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: color 0.2s;
+  }
+  thead th:hover { color: var(--gold); }
+  thead th .sort-icon { margin-left: 4px; opacity: 0.5; font-size: 9px; }
+  thead th.sorted .sort-icon { opacity: 1; color: var(--gold); }
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  tbody tr:hover { background: rgba(232,201,106,0.04); }
+  tbody tr.active { background: rgba(232,201,106,0.08); }
+  tbody td { padding: 11px 14px; color: var(--text); line-height: 1.4; }
+  .col-name { font-weight: 600; color: var(--gold); max-width: 160px; }
+  .col-industry { color: var(--dim); font-size: 11px; }
+  .col-dist { color: var(--ice); font-weight: 600; }
+  .col-scale { font-size: 11px; }
+  .col-match { display: flex; gap: 3px; flex-wrap: wrap; }
+  .match-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--border);
+  }
+  .match-dot.filled { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 4px rgba(232,201,106,0.4); }
+  .col-priority {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    display: inline-block;
+  }
+  .p1 { background: rgba(232,201,106,0.12); border: 1px solid rgba(232,201,106,0.3); color: var(--gold); }
+  .p2 { background: rgba(125,211,252,0.1); border: 1px solid rgba(125,211,252,0.25); color: var(--ice); }
+  .p3 { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--dim); }
+  .col-action { text-align: center; }
+  .row-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--dim);
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .row-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .col-link { text-align: center; }
+  .link-btn {
+    color: var(--ice);
+    text-decoration: none;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(125,211,252,0.2);
+    background: rgba(125,211,252,0.05);
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .link-btn:hover { background: rgba(125,211,252,0.12); }
+  .table-pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .pager-info { display: flex; align-items: center; gap: 8px; }
+  .pager-btns { display: flex; gap: 6px; }
+  .pager-btn {
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 11px;
+    transition: all 0.2s;
+  }
+  .pager-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+  .pager-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .pager-btn.active {
+    background: rgba(232,201,106,0.1);
+    border-color: rgba(232,201,106,0.3);
+    color: var(--gold);
+  }
+
+  /* === Star particles === */
+  .star {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.15;
+    animation: twinkle 4s infinite ease-in-out;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.05; }
+    50% { opacity: 0.25; }
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(10,14,24,0.95);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: 12px;
+    color: var(--text);
+    z-index: 9999;
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    backdrop-filter: blur(12px);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 768px) {
+    .main-wrap { padding: 12px; }
+    .map-canvas-wrap { height: 300px; }
+    .detail-panel { width: calc(100% - 24px); right: 12px; }
+    .header-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Stars bg -->
+<script>for(let i=0;i<40;i++){const s=document.createElement('div');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';s.style.animationDelay=Math.random()*4+'s';document.body.appendChild(s);}</script>
+
+<!-- HEADER -->
+<div class="topbar">
+  <a class="topbar-back" href="#" onclick="parent.navigate('hub');return false">← 主页</a>
+  <div class="topbar-title">🎯 猎场 · 周边企业</div>
+  <div class="topbar-right">
+    <a class="action-btn gold" href="#" onclick="showAddCompany();return false">➕ 添加</a>
+    <a class="action-btn" href="#" onclick="parent.navigate('track');return false">📋 求职追踪</a>
+  </div>
+</div>
+
+<div class="main-wrap">
+
+  <!-- === NETWORK MAP SECTION === -->
+  <div class="section-label">📍 企业分布网络图</div>
+
+  <div class="filter-bar">
+    <input class="search-box" id="mapSearch" placeholder="🔍 搜索企业名称…" oninput="filterMap()">
+    <button class="filter-pill active" data-filter="all" onclick="setFilter(this, 'all')">全部</button>
+        <button class="filter-pill" data-filter="tech" onclick="setFilter(this, 'tech')">💻 科技</button>
+        <button class="filter-pill" data-filter="finance" onclick="setFilter(this, 'finance')">💰 金融</button>
+        <button class="filter-pill" data-filter="education" onclick="setFilter(this, 'education')">📚 教育</button>
+        <button class="filter-pill" data-filter="medical" onclick="setFilter(this, 'medical')">🏥 医疗</button>
+        <button class="filter-pill" data-filter="manufacture" onclick="setFilter(this, 'manufacture')">⚙️ 制造</button>
+        <button class="filter-pill" data-filter="service" onclick="setFilter(this, 'service')">🏢 服务</button>
+    <button class="filter-pill" data-filter="preferred" onclick="setFilter(this, 'preferred')" style="border-color:#4ade80;color:#4ade80;">⭐ 适合我</button>
+  </div>
+
+  <div class="map-container">
+    <div class="map-canvas-wrap" id="canvasWrap">
+      <canvas id="networkCanvas"></canvas>
+      <div class="center-marker">
+        <span class="center-pin">🏠</span>
+        <span class="center-label" id="centerLabel">我的位置</span>
+      </div>
+      <div class="map-compass">🧭</div>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa66"></div>科技</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#fbbf24;box-shadow:0 0 6px #fbbf2466"></div>金融</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#a78bfa;box-shadow:0 0 6px #a78bfa66"></div>教育</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f87171;box-shadow:0 0 6px #f8717166"></div>医疗</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7dd3fc;box-shadow:0 0 6px #7dd3fc66"></div>制造</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#86efac;box-shadow:0 0 6px #86efac66"></div>服务</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f87171;box-shadow:0 0 6px #f8717166"></div>其他</div>
+      </div>
+
+      <!-- Tooltip -->
+      <div class="map-tooltip" id="mapTooltip">
+        <div class="tooltip-name" id="tt-name"></div>
+        <div class="tooltip-info" id="tt-info"></div>
+      </div>
+
+      <!-- Detail Panel -->
+      <div class="detail-panel" id="detailPanel">
+        <div class="detail-header">
+          <div>
+            <div class="detail-name" id="dp-name"></div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:6px">
+            <span class="detail-badge" id="dp-badge"></span>
+            <button class="detail-close" onclick="closeDetail()">✕</button>
+          </div>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-item"><div class="label">通勤距离</div><div class="value highlight" id="dp-dist"></div></div>
+          <div class="detail-item"><div class="label">企业规模</div><div class="value" id="dp-scale"></div></div>
+          <div class="detail-item"><div class="label">注册资本</div><div class="value" id="dp-regcap"></div></div>
+          <div class="detail-item"><div class="label">成立年份</div><div class="value" id="dp-year"></div></div>
+          <div class="detail-item"><div class="label">行业</div><div class="value" id="dp-industry"></div></div>
+          <div class="detail-item"><div class="label">匹配度</div><div class="value good" id="dp-match"></div></div>
+        </div>
+        <div class="detail-tags" id="dp-tags"></div>
+        <div class="detail-desc" id="dp-desc"></div>
+        <div class="detail-actions">
+          <a class="detail-btn" id="dp-search-link" href="#" target="_blank">🔍 搜索评价</a>
+          <a class="detail-btn primary" id="dp-job-link" href="#" target="_blank">💼 查看招聘</a>
+          <a class="detail-btn" id="dp-delete-btn" href="#" onclick="event.preventDefault();deleteCompany(selectedNode.id);closeDetail()" style="color:#f87171">🗑️ 删除</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === TABLE SECTION === -->
+  <div class="table-section">
+    <div class="section-label">📋 企业汇总表</div>
+    <div class="table-wrap">
+      <div class="table-header">
+        <div class="table-title">
+          🏢 企业数据库
+          <span class="table-count" id="table-count">共 0 家</span>
+        </div>
+        <div class="table-controls">
+          <input class="table-search" id="tableSearch" placeholder="🔍 搜索企业…" oninput="filterTable()">
+          <select class="table-filter" id="tableFilter" onchange="filterTable()">
+            <option value="all">全部行业</option>
+            <option value="tech">💻 科技</option>
+            <option value="finance">💰 金融</option>
+            <option value="education">📚 教育</option>
+            <option value="medical">🏥 医疗</option>
+            <option value="manufacture">⚙️ 制造</option>
+            <option value="service">🏢 服务</option>
+          </select>
+          <select class="table-filter" id="priorityFilter" onchange="filterTable()">
+            <option value="all">全部优先级</option>
+            <option value="1">⭐ 第一优先</option>
+            <option value="2">🌟 第二优先</option>
+            <option value="3">○ 第三优先</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('name')">企业 <span class="sort-icon">↕</span></th>
+              <th onclick="sortTable('industry')">行业 <span class="sort-icon">↕</span></th>
+              <th onclick="sortTable('dist')" class="sorted">距离 <span class="sort-icon">↑</span></th>
+              <th onclick="sortTable('scale')">规模 <span class="sort-icon">↕</span></th>
+              <th onclick="sortTable('match')">HR匹配度 <span class="sort-icon">↕</span></th>
+              <th onclick="sortTable('priority')">优先级 <span class="sort-icon">↕</span></th>
+              <th class="col-action">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="table-pager">
+        <div class="pager-info">
+          <span id="pager-info">显示 1-12 条，共 12 条</span>
+        </div>
+        <div class="pager-btns" id="pager-btns"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ DATA ============
+// 企业数据从 localStorage 读取，用户自行添加
+const ENTERPRISE_KEY = 'cockpit_enterprise_companies';
+let companies = JSON.parse(localStorage.getItem(ENTERPRISE_KEY) || '[]');
+
+// 行业配色
+const INDUSTRY_COLORS = {
+  clothing: '#e8c96a', manufacture: '#7dd3fc', ecommerce: '#c084fc',
+  crossborder: '#a78bfa', logistics: '#38bdf8', service: '#86efac', other: '#f87171',
+  tech: '#60a5fa', finance: '#fbbf24', education: '#a78bfa', medical: '#f87171'
+};
+const INDUSTRY_LABELS = {
+    clothing: '服装', manufacture: '制造', ecommerce: '电商',
+    crossborder: '跨境', logistics: '物流', service: '服务业', other: '其他',
+    tech: '科技', finance: '金融', education: '教育', medical: '医疗'
+};
+
+// 添加企业弹窗
+function showAddCompany(){
+  const html = `<div id="addModal" style="position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)">
+    <div style="background:rgba(12,20,35,0.98);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:500px;max-height:80vh;overflow-y:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div style="font-size:16px;font-weight:700;color:var(--gold)">➕ 添加企业</div>
+        <span onclick="document.getElementById('addModal').remove()" style="cursor:pointer;font-size:18px;color:var(--dim)">✕</span>
+      </div>
+      <div style="display:grid;gap:10px">
+        <input id="addName" placeholder="企业名称" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <select id="addIndustry" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(12,20,35,0.98);color:var(--text);font-size:14px">
+            <option value="tech">💻 科技</option><option value="finance">💰 金融</option>
+            <option value="education">📚 教育</option><option value="medical">🏥 医疗</option>
+            <option value="manufacture">⚙️ 制造</option><option value="service">🏢 服务</option>
+            <option value="other">📋 其他</option>
+          </select>
+          <input id="addDist" placeholder="距离（如：5km）" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">
+        </div>
+        <input id="addScale" placeholder="企业规模（如：200人）" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">
+        <textarea id="addDesc" placeholder="企业简介/评价..." rows="3" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px;resize:vertical;font-family:inherit"></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <select id="addPriority" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(12,20,35,0.98);color:var(--text);font-size:14px">
+            <option value="1">⭐ 第一优先</option><option value="2" selected>🌟 第二优先</option>
+            <option value="3">○ 第三优先</option>
+          </select>
+          <select id="addMatch" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(12,20,35,0.98);color:var(--text);font-size:14px">
+            <option value="5">★★★★★ 非常匹配</option><option value="4">★★★★☆ 匹配</option>
+            <option value="3" selected>★★★☆☆ 一般</option><option value="2">★★☆☆☆ 较低</option><option value="1">★☆☆☆☆ 不匹配</option>
+          </select>
+        </div>
+        <button onclick="doAddCompany()" style="padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(232,201,106,0.2),rgba(255,215,0,0.1));border:1px solid rgba(232,201,106,0.3);color:var(--gold);font-size:14px;font-weight:700;cursor:pointer">💾 添加企业</button>
+      </div>
+    </div>
+  </div>`;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+function doAddCompany(){
+  const name = document.getElementById('addName').value.trim();
+  if(!name){ showToast('⚠️ 请输入企业名称'); return; }
+  const ind = document.getElementById('addIndustry').value;
+  const priority = parseInt(document.getElementById('addPriority').value);
+  const match = parseInt(document.getElementById('addMatch').value);
+  const c = {
+    id: Date.now(),
+    name: name,
+    shortName: name.length > 4 ? name.substring(0,2) : name,
+    industry: ind,
+    industryLabel: INDUSTRY_LABELS[ind] || '其他',
+    dist: parseFloat(document.getElementById('addDist').value) || 0,
+    distLabel: document.getElementById('addDist').value || '--',
+    scale: document.getElementById('addScale').value || '--',
+    scaleLevel: Math.min(5, Math.max(1, Math.round((parseInt(document.getElementById('addScale').value)||100)/500))),
+    regcap: '', year: new Date().getFullYear(),
+    priority: priority,
+    priorityLabel: ['','第一优先','第二优先','观望'][priority] || '观望',
+    match: match,
+    matchLabel: '★'.repeat(match) + '☆'.repeat(5-match),
+    color: INDUSTRY_COLORS[ind] || '#f87171',
+    desc: document.getElementById('addDesc').value || '',
+    tags: [],
+    posX: 0.3 + Math.random()*0.4,
+    posY: 0.3 + Math.random()*0.4,
+    searchUrl: 'https://www.zhaopin.com/sou/?kw=' + encodeURIComponent(name),
+    jobUrl: 'https://www.zhipin.com/web/geek/job?query=' + encodeURIComponent(name+'+HR')
+  };
+  companies.push(c);
+  localStorage.setItem(ENTERPRISE_KEY, JSON.stringify(companies));
+  document.getElementById('addModal').remove();
+  refreshAll();
+  showToast('✅ 已添加: ' + name);
+}
+
+function deleteCompany(id){
+  if(!confirm('确定删除该企业？')) return;
+  companies = companies.filter(c=>c.id!==id);
+  localStorage.setItem(ENTERPRISE_KEY, JSON.stringify(companies));
+  refreshAll();
+  showToast('🗑️ 已删除');
+}
+
+function refreshAll(){
+  document.getElementById('stat-count').textContent = companies.length;
+  const industries = new Set(companies.map(c=>c.industry));
+  document.getElementById('stat-industry').textContent = industries.size;
+  document.getElementById('table-count').textContent = '共 ' + companies.length + ' 家';
+  initNodes();
+  drawAll();
+  filterTable();
+}
+
+// ============ CANVAS NETWORK ============
+const canvas = document.getElementById('networkCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, CX, CY;
+let nodes = [];
+let hoveredNode = null;
+let selectedNode = null;
+let dragNode = null;
+let dragOffset = {x:0, y:0};
+let isDragging = false;
+let isPanning = false;
+let panStart = {x:0, y:0};
+let panX = 0, panY = 0;
+let animFrame;
+let time = 0;
+let currentFilter = 'all';
+let searchQuery = '';
+
+const nodeRadius = [20, 22, 25, 28, 30];
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvasWrap');
+  W = canvas.width = wrap.clientWidth * window.devicePixelRatio;
+  H = canvas.height = wrap.clientHeight * window.devicePixelRatio;
+  CX = W / 2;
+  CY = H / 2;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  W = wrap.clientWidth;
+  H = wrap.clientHeight;
+  CX = W / 2;
+  CY = H / 2;
+  if (nodes.length) initNodes();
+}
+
+function initNodes() {
+  const visible = getVisible();
+  nodes = visible.map(c => ({
+    ...c,
+    x: CX + (c.posX - 0.5) * W * 1.6,
+    y: CY + (c.posY - 0.5) * H * 1.6,
+    vx: 0, vy: 0,
+    tx: 0, ty: 0,
+    r: nodeRadius[Math.min(c.scaleLevel - 1, 4)] || 22
+  }));
+}
+
+function getVisible() {
+  let list = companies;
+  if (currentFilter !== 'all') {
+    if (currentFilter === 'preferred') {
+      // 优选筛选：匹配度4星以上 + 非电商
+      list = list.filter(c => c.match >= 4 && c.industry !== 'ecommerce');
+    } else {
+      list = list.filter(c => c.industry === currentFilter);
+    }
+  }
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(c => c.name.includes(q) || c.shortName.includes(q) || c.industryLabel.includes(q));
+  }
+  return list;
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 0.5;
+  const step = 40;
+  for (let x = 0; x < W; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+}
+
+function drawConnections() {
+  const threshold = 180;
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const dx = nodes[j].x - nodes[i].x;
+      const dy = nodes[j].y - nodes[i].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < threshold) {
+        const alpha = (1 - dist / threshold) * 0.15;
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x + panX, nodes[i].y + panY);
+        ctx.lineTo(nodes[j].x + panX, nodes[j].y + panY);
+        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+    // Connection to center
+    const dx = CX - nodes[i].x;
+    const dy = CY - nodes[i].y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const alpha = Math.max(0, (1 - dist / (W * 0.6))) * 0.08;
+    ctx.beginPath();
+    ctx.moveTo(nodes[i].x + panX, nodes[i].y + panY);
+    ctx.lineTo(CX + panX, CY + panY);
+    ctx.strokeStyle = `rgba(232,201,106,${alpha})`;
+    ctx.lineWidth = 0.6;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function drawNode(node, i) {
+  const isHovered = hoveredNode === i;
+  const isSelected = selectedNode === i;
+  const pulse = Math.sin(time * 0.03 + i * 0.5) * 2;
+  const r = node.r + (isHovered ? 4 : 0) + (isSelected ? 3 : pulse * 0.3);
+  const nx = node.x + panX;
+  const ny = node.y + panY;
+
+  // Glow
+  if (isHovered || isSelected) {
+    const glowR = r + 12;
+    const grad = ctx.createRadialGradient(nx, ny, r, nx, ny, glowR);
+    grad.addColorStop(0, node.color + '40');
+    grad.addColorStop(1, node.color + '00');
+    ctx.beginPath();
+    ctx.arc(nx, ny, glowR, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  // Circle
+  ctx.beginPath();
+  ctx.arc(nx, ny, r, 0, Math.PI * 2);
+  ctx.fillStyle = node.color + '22';
+  ctx.fill();
+  ctx.strokeStyle = node.color + (isSelected ? 'ff' : isHovered ? 'cc' : '99');
+  ctx.lineWidth = isSelected ? 2 : isHovered ? 1.5 : 1;
+  ctx.stroke();
+
+  // Inner ring
+  ctx.beginPath();
+  ctx.arc(nx, ny, r * 0.6, 0, Math.PI * 2);
+  ctx.strokeStyle = node.color + '44';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // Text
+  ctx.fillStyle = isHovered || isSelected ? '#fff' : node.color + 'cc';
+  ctx.font = `${isHovered || isSelected ? 'bold ' : ''}${node.r * 0.5}px PingFang SC, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(node.shortName, nx, ny);
+
+  // Match dots
+  const dots = node.match;
+  const dotGap = 5;
+  const totalW = dots * 4 + (dots - 1) * dotGap;
+  const startX = nx - totalW / 2;
+  for (let d = 0; d < 5; d++) {
+    const filled = d < dots;
+    ctx.beginPath();
+    ctx.arc(startX + d * (4 + dotGap), ny + r + 8, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = filled ? node.color : 'rgba(255,255,255,0.1)';
+    ctx.fill();
+  }
+}
+
+function animate() {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, W, H);
+  drawGrid();
+  drawConnections();
+  nodes.forEach((n, i) => drawNode(n, i));
+  time++;
+  animFrame = requestAnimationFrame(animate);
+}
+
+function getMousePos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+}
+
+function hitTest(mx, my) {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i];
+    const nx = n.x + panX;
+    const ny = n.y + panY;
+    const dx = mx - nx, dy = my - ny;
+    if (dx*dx + dy*dy < (n.r + 8) * (n.r + 8)) return i;
+  }
+  return -1;
+}
+
+canvas.addEventListener('mousemove', e => {
+  const {x, y} = getMousePos(e);
+  const idx = hitTest(x, y);
+  const tooltip = document.getElementById('mapTooltip');
+
+  if (idx >= 0) {
+    hoveredNode = idx;
+    canvas.style.cursor = 'pointer';
+    const n = nodes[idx];
+    document.getElementById('tt-name').textContent = n.name;
+    document.getElementById('tt-info').innerHTML =
+      `${n.industryLabel} · ${n.distLabel}<br>规模: <span>${n.scale}</span> · 匹配: <span>${n.matchLabel}</span>`;
+    tooltip.style.left = (x + panX + 15) + 'px';
+    tooltip.style.top = (y + panY - 20) + 'px';
+    tooltip.classList.add('show');
+  } else {
+    hoveredNode = null;
+    canvas.style.cursor = isPanning ? 'grabbing' : 'grab';
+    tooltip.classList.remove('show');
+  }
+});
+
+canvas.addEventListener('click', e => {
+  const {x, y} = getMousePos(e);
+  const idx = hitTest(x, y);
+  if (idx >= 0) {
+    selectedNode = selectedNode === idx ? null : idx;
+    showDetail(idx);
+  } else {
+    selectedNode = null;
+    closeDetail();
+  }
+});
+
+canvas.addEventListener('dblclick', e => {
+  const {x, y} = getMousePos(e);
+  const idx = hitTest(x, y);
+  if (idx >= 0) openJobLink(idx);
+});
+
+// ============ PAN / DRAG ============
+canvas.addEventListener('mousedown', e => {
+  const {x, y} = getMousePos(e);
+  const idx = hitTest(x, y);
+  if (idx >= 0) {
+    // 开始拖拽节点
+    dragNode = idx;
+    isDragging = true;
+    isPanning = false;
+    canvas.style.cursor = 'grabbing';
+  } else {
+    // 开始平移画布
+    isPanning = true;
+    isDragging = false;
+    panStart = {x: e.clientX - panX, y: e.clientY - panY};
+    canvas.style.cursor = 'grabbing';
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (isPanning) {
+    panX = e.clientX - panStart.x;
+    panY = e.clientY - panStart.y;
+  }
+});
+
+canvas.addEventListener('mouseup', () => {
+  isPanning = false;
+  isDragging = false;
+  dragNode = null;
+  canvas.style.cursor = 'grab';
+});
+
+canvas.addEventListener('mouseleave', () => {
+  isPanning = false;
+  isDragging = false;
+  dragNode = null;
+  hoveredNode = null;
+  document.getElementById('tooltip').classList.remove('show');
+});
+
+// ============ DETAIL PANEL ============
+function showDetail(idx) {
+  const n = nodes[idx];
+  const panel = document.getElementById('detailPanel');
+  document.getElementById('dp-name').textContent = n.name;
+  document.getElementById('dp-badge').textContent = n.priorityLabel;
+  document.getElementById('dp-dist').textContent = n.distLabel;
+  document.getElementById('dp-scale').textContent = n.scale;
+  document.getElementById('dp-regcap').textContent = n.regcap;
+  document.getElementById('dp-year').textContent = n.year + '年';
+  document.getElementById('dp-industry').textContent = n.industryLabel;
+  document.getElementById('dp-match').textContent = n.matchLabel;
+
+  document.getElementById('dp-desc').textContent = n.desc;
+
+  const tagsEl = document.getElementById('dp-tags');
+  tagsEl.innerHTML = n.tags.map(t => `<span class="detail-tag">${t}</span>`).join('');
+
+  const searchLink = document.getElementById('dp-search-link');
+  const jobLink = document.getElementById('dp-job-link');
+
+  if (n.searchUrl) {
+    searchLink.href = n.searchUrl;
+    searchLink.style.display = '';
+  } else {
+    searchLink.href = '#';
+    searchLink.style.display = 'none';
+  }
+  if (n.jobUrl) {
+    jobLink.href = n.jobUrl;
+    jobLink.style.display = '';
+  } else {
+    jobLink.href = '#';
+    jobLink.style.display = 'none';
+  }
+
+  panel.classList.add('active');
+  // Update table row
+  document.querySelectorAll('#tableBody tr').forEach(row => {
+    row.classList.toggle('active', row.dataset.id == n.id);
+  });
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('active');
+  selectedNode = null;
+  document.querySelectorAll('#tableBody tr').forEach(r => r.classList.remove('active'));
+}
+
+function openJobLink(idx) {
+  const n = nodes[idx];
+  if (n.jobUrl) {
+    copyToClipboard(n.jobUrl, '招聘链接已复制，粘贴到浏览器打开');
+  }
+}
+
+// ============ TABLE ============
+let tableData = [...companies];
+let sortCol = 'dist';
+let sortDir = 'asc';
+let currentPage = 1;
+const pageSize = 8;
+
+function filterTable() {
+  const q = document.getElementById('tableSearch').value.toLowerCase();
+  const ind = document.getElementById('tableFilter').value;
+  const pri = document.getElementById('priorityFilter').value;
+
+  tableData = companies.filter(c => {
+    const matchQ = !q || c.name.includes(q) || c.industryLabel.includes(q) || c.tags.some(t => t.includes(q));
+    const matchInd = ind === 'all' || c.industry === ind;
+    const matchPri = pri === 'all' || c.priority == pri;
+    return matchQ && matchInd && matchPri;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function sortTable(col) {
+  if (sortCol === col) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortCol = col;
+    sortDir = 'asc';
+  }
+  tableData.sort((a, b) => {
+    let va = a[col], vb = b[col];
+    if (col === 'match') { va = a.match; vb = b.match; }
+    if (col === 'dist') { va = a.dist; vb = b.dist; }
+    if (col === 'priority') { va = a.priority; vb = b.priority; }
+    if (va < vb) return sortDir === 'asc' ? -1 : 1;
+    if (va > vb) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+  event.target.closest('th').classList.add('sorted');
+  renderTable();
+}
+
+function renderTable() {
+  const total = tableData.length;
+  const start = (currentPage - 1) * pageSize;
+  const page = tableData.slice(start, start + pageSize);
+  const tbody = document.getElementById('tableBody');
+
+  if (page.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--dim)">
+      ${companies.length === 0 ? '还没有添加企业<br><span style="font-size:12px">点击上方「➕ 添加企业」开始</span>' : '没有找到符合条件的企业'}
+    </td></tr>`;
+  } else {
+    tbody.innerHTML = page.map(c => `
+      <tr data-id="${c.id}" onclick="selectFromTable(${c.id})">
+        <td><div class="col-name">${c.name}</div></td>
+        <td><div class="col-industry">${c.industryLabel}</div></td>
+        <td><span class="col-dist">${c.distLabel}</span></td>
+        <td><div class="col-scale">${c.scale}</div></td>
+        <td>
+          <div class="col-match">
+            ${[0,1,2,3,4].map(i => `<div class="match-dot ${i < c.match ? 'filled' : ''}" style="background:${i < c.match ? c.color : ''};border-color:${i < c.match ? c.color : ''}"></div>`).join('')}
+          </div>
+        </td>
+        <td><span class="col-priority p${c.priority}">${c.priorityLabel}</span></td>
+        <td class="col-link">
+          ${c.jobUrl ? `<a class="link-btn" onclick="event.stopPropagation();copyLink('${c.jobUrl}')">查看</a>` : '<span style="color:var(--dim);font-size:11px">—</span>'}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  // Pager
+  const totalPages = Math.ceil(total / pageSize);
+  document.getElementById('pager-info').textContent = `显示 ${total === 0 ? 0 : start + 1}-${Math.min(start + pageSize, total)} 条，共 ${total} 条`;
+  const pBtn = document.getElementById('pager-btns');
+  let html = `<button class="pager-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})">←</button>`;
+  for (let p = 1; p <= totalPages; p++) {
+    if (totalPages > 7 && p !== 1 && p !== totalPages && Math.abs(p - currentPage) > 1) continue;
+    html += `<button class="pager-btn ${p === currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
+  }
+  html += `<button class="pager-btn" ${currentPage === totalPages || totalPages === 0 ? 'disabled' : ''} onclick="goPage(${currentPage + 1})">→</button>`;
+  pBtn.innerHTML = html;
+
+  document.getElementById('table-count').textContent = `共 ${total} 家`;
+}
+
+function goPage(p) {
+  currentPage = p;
+  renderTable();
+}
+
+function selectFromTable(id) {
+  const idx = nodes.findIndex(n => n.id === id);
+  if (idx >= 0) {
+    selectedNode = idx;
+    showDetail(idx);
+    canvas.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+// ============ MAP FILTERS ============
+function setFilter(btn, type) {
+  document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = type;
+  initNodes();
+  closeDetail();
+}
+
+function filterMap() {
+  searchQuery = document.getElementById('mapSearch').value;
+  initNodes();
+  closeDetail();
+}
+
+// ============ UTILS ============
+function copyToClipboard(text, msg) {
+  navigator.clipboard.writeText(text).then(() => showToast(msg || '已复制')).catch(() => showToast('复制失败，请手动复制'));
+}
+
+function copyLink(url) {
+  copyToClipboard(url, '链接已复制，粘贴到浏览器打开');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ============ INIT ============
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+initNodes();
+animate();
+renderTable();
+
+// Update header stats
+document.getElementById('stat-count').textContent = companies.length;
+const industries = new Set(companies.map(c => c.industry)).size;
+document.getElementById('stat-industry').textContent = industries;
+
+// 发送已加载消息
+try { parent.postMessage({type:'cockpit-loaded',page:'enterprise'},'*'); } catch(e) {}
+</script>
+</body>
+</html>

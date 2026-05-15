@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健康舱 · 驾驶舱</title>
+<style>
+:root {
+  --bg: #060b14;
+  --card: rgba(12, 20, 35, 0.75);
+  --border: rgba(255, 255, 255, 0.07);
+  --accent: #5eb8e6;
+  --accent2: #80cbc4;
+  --gold: #ffd54f;
+  --green: #a5d6a7;
+  --text: #bcc8d8;
+  --dim: rgba(188, 200, 216, 0.38);
+  --radius: 22px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 背景 */
+.bg-gradient {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(80,203,196,0.1) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 90%, rgba(79,195,247,0.07) 0%, transparent 60%);
+}
+
+#particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+/* 顶栏 */
+.topbar {
+  height: 52px !important; padding: 0 24px;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(6,11,20,0.88); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 50; backdrop-filter: blur(20px);
+}
+.topbar-right {
+  margin-left: auto; display: flex; align-items: center; gap: 8px;
+}
+.topbar-back {
+  font-size: 14px; color: var(--dim); text-decoration: none;
+  padding: 5px 14px; border-radius: 10px;
+  border: 1px solid rgba(0,180,216,0.15);
+  transition: all 0.3s; flex-shrink: 0;
+}
+.topbar-back:hover { color: var(--text); background: rgba(0,180,216,0.1); border-color: rgba(0,180,216,0.35); }
+.topbar-title { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.topbar-sub{font-size:11px;color:var(--dim);margin-top:2px}
+
+/* 主容器 */
+.main {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+.card {
+  background: var(--card);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 14px;
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(80,203,196,0.3), transparent);
+}
+
+.card-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 600; margin-bottom: 16px;
+}
+
+/* ===== 喝水进度 ===== */
+.water-progress-ring {
+  display: flex; flex-direction: column; align-items: center;
+  margin-bottom: 16px;
+}
+.ring-container {
+  position: relative; width: 160px; height: 160px;
+}
+.ring-svg { transform: rotate(-90deg); }
+.ring-bg {
+  fill: none; stroke: rgba(255,255,255,0.05);
+  stroke-width: 10;
+}
+.ring-fill {
+  fill: none; stroke: url(#waterGrad);
+  stroke-width: 10; stroke-linecap: round;
+  stroke-dasharray: 408; stroke-dashoffset: 408;
+  transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ring-text {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.ring-num {
+  font-size: 36px; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+.ring-unit { font-size: 12px; color: var(--dim); margin-top: 2px; }
+.ring-status {
+  font-size: 11px; color: var(--accent2); margin-top: 8px;
+}
+
+.water-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.water-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 16px; border-radius: 16px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--text); font-size: 12px; cursor: pointer;
+  transition: all 0.3s; min-width: 70px;
+}
+.water-btn:hover {
+  background: rgba(80,203,196,0.1);
+  border-color: rgba(80,203,196,0.3);
+  transform: translateY(-2px);
+}
+.water-btn .emoji { font-size: 22px; }
+.water-btn .ml { font-weight: 600; color: var(--accent2); }
+
+.water-log { margin-top: 14px; }
+.water-log-title {
+  font-size: 11px; color: var(--dim); margin-bottom: 8px;
+}
+.water-timeline {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.water-dot {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  background: rgba(80,203,196,0.08);
+  border: 1px solid rgba(80,203,196,0.15);
+  color: var(--dim);
+}
+.water-dot.drank {
+  background: rgba(80,203,196,0.2);
+  border-color: var(--accent2);
+  color: var(--accent2);
+}
+
+/* ===== 起身提醒 ===== */
+.stretch-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.stretch-item {
+  padding: 14px; border-radius: 16px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.3s; text-align: center;
+}
+.stretch-item:hover {
+  background: rgba(79,195,247,0.08);
+  border-color: rgba(79,195,247,0.2);
+  transform: translateY(-2px);
+}
+.stretch-item.done {
+  background: rgba(165,214,167,0.1);
+  border-color: rgba(165,214,167,0.3);
+}
+.stretch-item .st-icon { font-size: 28px; margin-bottom: 6px; }
+.stretch-item .st-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.stretch-item .st-desc { font-size: 10px; color: var(--dim); }
+
+/* ===== 饮水统计 ===== */
+.stats-row {
+  display: flex; justify-content: space-around; margin-bottom: 14px;
+}
+.stat-box {
+  text-align: center; padding: 10px 16px;
+  background: rgba(80,203,196,0.05);
+  border: 1px solid rgba(80,203,196,0.1);
+  border-radius: 14px;
+}
+.stat-box .num {
+  font-size: 22px; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.stat-box .label { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+/* 提示 */
+.hint {
+  font-size: 11px; color: var(--dim); text-align: center; margin-top: 8px;
+}
+
+/* 提醒弹窗 */
+.reminder-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(6,11,20,0.85);
+  backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s;
+}
+.reminder-overlay.show {
+  opacity: 1; pointer-events: all;
+}
+.reminder-card {
+  background: rgba(12,20,35,0.98);
+  border: 1px solid rgba(80,203,196,0.3);
+  border-radius: 28px; padding: 32px 28px;
+  text-align: center; max-width: 300px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes popIn {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.reminder-card .icon { font-size: 56px; margin-bottom: 12px; }
+.reminder-card .title {
+  font-size: 18px; font-weight: 700; color: var(--accent2);
+  margin-bottom: 6px;
+}
+.reminder-card .msg {
+  font-size: 13px; color: var(--dim); line-height: 1.6; margin-bottom: 20px;
+}
+.reminder-card .btns { display: flex; gap: 8px; }
+.reminder-card .btn {
+  flex: 1; padding: 12px; border-radius: 16px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: none; transition: all 0.3s;
+}
+.reminder-card .btn-done {
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #0a1a1e;
+}
+.reminder-card .btn-later {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  color: var(--dim);
+}
+
+/* 通知 */
+.notification {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(12,20,35,0.98); border: 1px solid rgba(80,203,196,0.3);
+  border-radius: 16px; padding: 12px 20px;
+  font-size: 13px; color: var(--accent2);
+  z-index: 300; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+  backdrop-filter: blur(20px);
+}
+.notification.show { opacity: 1; }
+
+/* 底部导航 */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(6, 11, 20, 0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; justify-content: space-around;
+}
+
+/* 主内容三栏布局 */
+.main-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+@media(max-width:900px){.main-inner{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.main-inner{grid-template-columns:1fr}}
+@media(max-width:400px){.stretch-grid{grid-template-columns:1fr}}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-decoration: none; padding: 4px 8px; border-radius: 12px;
+  transition: all 0.3s; min-width: 48px;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.06); }
+.nav-btn.active .nav-icon { transform: scale(1.15); }
+.nav-icon { font-size: 20px; transition: transform 0.3s; }
+.nav-label { font-size: 9px; color: var(--dim); font-weight: 500; }
+.nav-btn.active .nav-label { color: var(--accent); }
+
+/* 开关 */
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.toggle-label { font-size: 13px; color: var(--text); }
+.toggle-desc { font-size: 11px; color: var(--dim); }
+.toggle {
+  width: 44px; height: 24px; border-radius: 12px;
+  background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+  position: relative; cursor: pointer; transition: all 0.3s;
+  flex-shrink: 0;
+}
+.toggle.active {
+  background: rgba(80,203,196,0.3);
+  border-color: var(--accent2);
+}
+.toggle::after {
+  content: ''; position: absolute;
+  top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: white; transition: all 0.3s;
+}
+.toggle.active::after { left: 23px; }
+
+/* 倒计时 */
+.countdown-box {
+  text-align: center; margin: 12px 0;
+  padding: 12px; border-radius: 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+}
+.countdown-box .time {
+  font-size: 28px; font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.countdown-box .label { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+@media (max-width: 400px) {
+  .stretch-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+<canvas id="particles"></canvas>
+
+<!-- 提醒弹窗 -->
+<div class="reminder-overlay" id="reminderOverlay">
+  <div class="reminder-card">
+    <div class="icon" id="reminderIcon">💧</div>
+    <div class="title" id="reminderTitle">该喝水啦！</div>
+    <div class="msg" id="reminderMsg">你已经1小时没喝水了，补充水分让皮肤和身体都更健康~</div>
+    <div class="btns">
+      <button class="btn btn-done" onclick="reminderDone()">✅ 喝了</button>
+      <button class="btn btn-later" onclick="reminderLater()">稍后再说</button>
+    </div>
+  </div>
+</div>
+
+<!-- 舒展倒计时弹窗 -->
+<div class="reminder-overlay" id="stretchCountdownOverlay">
+  <div class="reminder-card">
+    <div class="icon" style="font-size:56px">🧘</div>
+    <div class="title" style="color:var(--accent2)" id="stretchCountdownTitle">开始舒展</div>
+    <div class="msg" id="stretchCountdownMsg">跟着节奏，放松身体~</div>
+    <div style="font-size:48px;font-weight:800;color:var(--gold);margin:12px 0" id="stretchCountdownNum">10</div>
+    <div class="btns">
+      <button class="btn btn-done" onclick="skipStretchCountdown()">⏭ 跳过</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通知 -->
+<div class="notification" id="notification"></div>
+
+<!-- 导航栏 -->
+<div class="topbar">
+  <a href="#" onclick="goHome();return false;" class="topbar-back">← 主页</a>
+  <div class="topbar-title">💧 健康舱</div>
+  <div class="topbar-right"></div>
+</div>
+
+<div class="main">
+
+  <!-- 主内容三栏 -->
+  <div class="main-inner">
+
+  <!-- 左栏：喝水 -->
+<!-- 喝水进度 -->
+  <div class="card">
+    <div class="card-title">🚰 今日饮水</div>
+
+    <div class="water-progress-ring">
+      <div class="ring-container">
+        <svg class="ring-svg" width="160" height="160" viewBox="0 0 160 160">
+          <defs>
+            <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#80cbc4"/>
+              <stop offset="100%" stop-color="#4fc3f7"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="80" cy="80" r="65"/>
+          <circle class="ring-fill" id="ringFill" cx="80" cy="80" r="65"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-num" id="waterCount">0</div>
+          <div class="ring-unit">杯</div>
+          <div class="ring-status" id="waterStatus">目标 8 杯</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="water-btns">
+      <button class="water-btn" onclick="addWater(200)"><span class="emoji">🥛</span><span class="ml">200ml</span>小杯</button>
+      <button class="water-btn" onclick="addWater(350)"><span class="emoji">🥤</span><span class="ml">350ml</span>中杯</button>
+      <button class="water-btn" onclick="addWater(500)"><span class="emoji">🫗</span><span class="ml">500ml</span>大杯</button>
+    </div>
+
+    <div class="water-log">
+      <div class="water-log-title">今日记录</div>
+      <div class="water-timeline" id="waterTimeline"></div>
+    </div>
+  </div>
+
+  <!-- 饮水设置 -->
+  <div class="card">
+    <div class="card-title">⚙️ 提醒设置</div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">💧 喝水提醒</div>
+        <div class="toggle-desc">每 1 小时提醒一次</div>
+      </div>
+      <div class="toggle" id="toggleWater" onclick="toggleWater()"></div>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">🧘 起身舒展</div>
+        <div class="toggle-desc">每 50 分钟提醒一次</div>
+      </div>
+      <div class="toggle" id="toggleStretch" onclick="toggleStretch()"></div>
+    </div>
+
+    <div class="countdown-box" id="nextReminderBox" style="display:none">
+      <div class="time" id="nextReminderTime">--:--</div>
+      <div class="label">下次提醒</div>
+    </div>
+  </div>
+
+  <!-- 起身舒展 -->
+  <div class="card">
+    <div class="card-title">🧘 舒展动作</div>
+    <div class="stretch-grid" id="stretchGrid"></div>
+    <div class="stats-row" style="margin-top:14px">
+      <div class="stat-box">
+        <div class="num" id="stretchDone">0</div>
+        <div class="label">已完成</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="stretchTotal">6</div>
+        <div class="label">总动作</div>
+      </div>
+    </div>
+    <p class="hint">点一下记录完成，帮助你养成好习惯 💪</p>
+  </div>
+
+  <!-- 饮水统计 -->
+  <div class="card">
+    <div class="card-title">📊 饮水统计</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="num" id="todayMl">0</div>
+        <div class="label">今日 ml</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="todayGoal">1600</div>
+        <div class="label">目标 ml</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="todayPercent">0%</div>
+        <div class="label">完成率</div>
+      </div>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-label">📈 连续达标天数</div>
+      <div style="color:var(--accent2);font-weight:700" id="streakDays">0 天</div>
+    </div>
+  </div>
+
+  </div><!-- end main-inner -->
+</div>
+
+<script>
+// ============ 粒子 ============
+(function(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  function create(){
+    particles = [];
+    const count = Math.floor(window.innerWidth * window.innerHeight / 18000);
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+        r: Math.random()*1.2+0.3,
+        vx: (Math.random()-0.5)*0.2, vy: (Math.random()-0.5)*0.2,
+        alpha: Math.random()*0.3+0.1,
+        color: Math.random()>0.5 ? '#80cbc4' : '#4fc3f7'
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.color; ctx.globalAlpha=p.alpha; ctx.fill();
+      ctx.globalAlpha=1;
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>canvas.width) p.vx*=-1;
+      if(p.y<0||p.y>canvas.height) p.vy*=-1;
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); create(); draw();
+  window.addEventListener('resize',()=>{resize();create();});
+})();
+
+// ============ 喝水 ============
+const GOAL_CUPS = 8;
+const RING_CIRCUMFERENCE = 2 * Math.PI * 65; // ≈408
+
+let waterData = JSON.parse(localStorage.getItem('cockpit_water') || '{"cups":0,"ml":0,"log":[],"date":"","streak":0}');
+const today = new Date().toDateString();
+if(waterData.date !== today){
+  // 新的一天，重置
+  const yesterday = waterData;
+  waterData = { cups:0, ml:0, log:[], date:today, streak: yesterday.streak || 0 };
+  // 检查昨天是否达标
+  if(yesterday.date){
+    const yesterdayDate = new Date(yesterday.date);
+    const todayDate = new Date(today);
+    const diff = (todayDate - yesterdayDate) / 86400000;
+    if(diff === 1 && yesterday.ml >= 1600){
+      waterData.streak = (yesterday.streak || 0) + 1;
+    } else if(diff > 1) {
+      waterData.streak = 0;
+    }
+  }
+  saveWater();
+}
+
+function saveWater(){
+  waterData.date = today;
+  localStorage.setItem('cockpit_water', JSON.stringify(waterData));
+}
+
+function addWater(ml){
+  waterData.cups += 1;
+  waterData.ml += ml;
+  waterData.log.push({ ml, time: new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) });
+  saveWater();
+  updateWaterUI();
+  showNotif(`💧 +${ml}ml，今天共 ${waterData.ml}ml`);
+}
+
+function updateWaterUI(){
+  const cups = waterData.cups;
+  const percent = Math.min(cups / GOAL_CUPS, 1);
+  const offset = RING_CIRCUMFERENCE * (1 - percent);
+
+  document.getElementById('ringFill').style.strokeDashoffset = offset;
+  document.getElementById('waterCount').textContent = cups;
+  document.getElementById('waterStatus').textContent =
+    cups >= GOAL_CUPS ? '✅ 今日目标达成！' : `还差 ${GOAL_CUPS - cups} 杯`;
+
+  // 时间线
+  const tl = document.getElementById('waterTimeline');
+  tl.innerHTML = waterData.log.map(l =>
+    `<div class="water-dot drank">${l.ml}ml</div>`
+  ).join('');
+
+  // 统计
+  document.getElementById('todayMl').textContent = waterData.ml;
+  const goalMl = 1600;
+  document.getElementById('todayGoal').textContent = goalMl;
+  document.getElementById('todayPercent').textContent = Math.round((waterData.ml/goalMl)*100) + '%';
+  document.getElementById('streakDays').textContent = (waterData.streak||0) + ' 天';
+}
+updateWaterUI();
+
+// ============ 舒展 ============
+const STRETCHES = [
+  { id:'neck', icon:'🦒', name:'颈部拉伸', desc:'左右各10秒，缓解颈椎' },
+  { id:'shoulder', icon:'💃', name:'肩部绕环', desc:'前后各10圈，放松肩膀' },
+  { id:'back', icon:'🌴', name:'脊柱扭转', desc:'左右各15秒，舒缓腰背' },
+  { id:'wrist', icon:'✋', name:'手腕绕转', desc:'每只手15秒，告别鼠标手' },
+  { id:'eyes', icon:'👀', name:'眼部放松', desc:'远近交替看，缓解眼疲劳' },
+  { id:'leg', icon:'🚶', name:'原地踏步', desc:'1分钟，促进下肢循环' },
+];
+
+let stretchData = JSON.parse(localStorage.getItem('cockpit_stretch') || '{"done":[],"date":""}');
+if(stretchData.date !== today){
+  stretchData = { done:[], date:today };
+  saveStretch();
+}
+function saveStretch(){
+  stretchData.date = today;
+  localStorage.setItem('cockpit_stretch', JSON.stringify(stretchData));
+}
+
+function renderStretch(){
+  const grid = document.getElementById('stretchGrid');
+  grid.innerHTML = STRETCHES.map(s => {
+    const done = stretchData.done.includes(s.id);
+    return `<div class="stretch-item${done?' done':''}" onclick="startStretchWithCountdown('${s.id}')">
+      <div class="st-icon">${s.icon}</div>
+      <div class="st-name">${s.name}${done?' ✓':''}</div>
+      <div class="st-desc">${s.desc}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('stretchDone').textContent = stretchData.done.length;
+  document.getElementById('stretchTotal').textContent = STRETCHES.length;
+}
+function toggleStretch(id){
+  const idx = stretchData.done.indexOf(id);
+  if(idx === -1){
+    stretchData.done.push(id);
+    showNotif(`🧘 ${STRETCHES.find(s=>s.id===id).name} 已完成！`);
+  } else {
+    stretchData.done.splice(idx, 1);
+  }
+  saveStretch();
+  renderStretch();
+}
+renderStretch();
+
+// ============ 舒展倒计时 ============
+let stretchCountdownTimer = null;
+let stretchCountdownValue = 0;
+let stretchCountdownId = null;
+
+function startStretchWithCountdown(id){
+  stretchCountdownId = id;
+  stretchCountdownValue = 10;
+  const name = STRETCHES.find(s=>s.id===id).name;
+  document.getElementById('stretchCountdownTitle').textContent = name;
+  document.getElementById('stretchCountdownMsg').textContent = '深呼吸，跟着节奏放松~';
+  document.getElementById('stretchCountdownNum').textContent = '10';
+  document.getElementById('stretchCountdownOverlay').classList.add('show');
+  clearInterval(stretchCountdownTimer);
+  stretchCountdownTimer = setInterval(function(){
+    stretchCountdownValue--;
+    document.getElementById('stretchCountdownNum').textContent = stretchCountdownValue;
+    if(stretchCountdownValue <= 0){
+      clearInterval(stretchCountdownTimer);
+      document.getElementById('stretchCountdownOverlay').classList.remove('show');
+      toggleStretch(stretchCountdownId);
+    }
+  }, 1000);
+}
+
+function skipStretchCountdown(){
+  clearInterval(stretchCountdownTimer);
+  document.getElementById('stretchCountdownOverlay').classList.remove('show');
+  toggleStretch(stretchCountdownId);
+}
+
+// ============ 提醒设置 ============
+let waterReminder = JSON.parse(localStorage.getItem('cockpit_water_reminder') || 'true') === true;
+let stretchReminder = JSON.parse(localStorage.getItem('cockpit_stretch_reminder') || 'true') === true;
+let waterTimer = null;
+let stretchTimer = null;
+let countdownInterval = null;
+
+function toggleWater(){
+  waterReminder = !waterReminder;
+  localStorage.setItem('cockpit_water_reminder', JSON.stringify(waterReminder));
+  updateToggleUI();
+  if(waterReminder) startReminders();
+  else clearTimeout(waterTimer);
+}
+function toggleStretch(){
+  stretchReminder = !stretchReminder;
+  localStorage.setItem('cockpit_stretch_reminder', JSON.stringify(stretchReminder));
+  updateToggleUI();
+  if(stretchReminder) startReminders();
+  else clearTimeout(stretchTimer);
+}
+function updateToggleUI(){
+  document.getElementById('toggleWater').className = 'toggle' + (waterReminder?' active':'');
+  document.getElementById('toggleStretch').className = 'toggle' + (stretchReminder?' active':'');
+  document.getElementById('nextReminderBox').style.display = (waterReminder||stretchReminder)?'':'none';
+}
+updateToggleUI();
+
+function startReminders(){
+  if(waterReminder){
+    clearTimeout(waterTimer);
+    waterTimer = setTimeout(()=>showReminder('water'), 60 * 60 * 1000); // 1小时后
+  }
+  if(stretchReminder){
+    clearTimeout(stretchTimer);
+    stretchTimer = setTimeout(()=>showReminder('stretch'), 50 * 60 * 1000); // 50分钟后
+  }
+  startCountdown();
+}
+
+function startCountdown(){
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(()=>{
+    if(!waterReminder && !stretchReminder) return;
+    const now = new Date();
+    // 简单显示倒计时
+    const nextMin = Math.min(
+      waterReminder ? 60 : 9999,
+      stretchReminder ? 50 : 9999
+    );
+    const elapsed = Math.floor((now - new Date(now.toDateString())) / 60000); // 分钟
+    const remaining = nextMin - (elapsed % nextMin);
+    document.getElementById('nextReminderTime').textContent = remaining + ' 分钟';
+  }, 1000);
+}
+
+function showReminder(type){
+  const overlay = document.getElementById('reminderOverlay');
+  if(type === 'water'){
+    document.getElementById('reminderIcon').textContent = '💧';
+    document.getElementById('reminderTitle').textContent = '该喝水啦！';
+    document.getElementById('reminderMsg').textContent = '你已经1小时没喝水了，补充水分让皮肤和身体都更健康~';
+  } else {
+    document.getElementById('reminderIcon').textContent = '🧘';
+    document.getElementById('reminderTitle').textContent = '起身舒展一下！';
+    document.getElementById('reminderMsg').textContent = '久坐对身体不好，现在站起来活动一下吧，简单的拉伸就能让你精神焕发~';
+  }
+  overlay.classList.add('show');
+}
+
+function reminderDone(){
+  document.getElementById('reminderOverlay').classList.remove('show');
+  if(document.getElementById('reminderTitle').textContent === '该喝水啦！'){
+    addWater(250);
+  }
+  startReminders();
+}
+function reminderLater(){
+  document.getElementById('reminderOverlay').classList.remove('show');
+  setTimeout(()=>showReminder(document.getElementById('reminderTitle').textContent==='该喝水啦！'?'water':'stretch'), 10*60*1000);
+}
+
+// ============ 通知 ============
+function showNotif(msg){
+  const el = document.getElementById('notification');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2000);
+}
+
+// ============ 启动 ============
+if(waterReminder || stretchReminder){
+  startReminders();
+}
+
+// ─── 父窗口导航 ───
+function parentNav(page) {
+  try { parent.navigate(page); } catch(e) { window.location.href = page + '.html'; }
+}
+function goHome() { parentNav('hub'); }
+try { parent.postMessage({type:'cockpit-loaded',page:'health'},'*'); } catch(e) {}
+
+</script>
+</body>
+</html>

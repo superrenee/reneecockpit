@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💎 金钻舱</title>
+<style>
+:root {
+  --bg: #060b14;
+  --card: rgba(12, 20, 35, 0.75);
+  --border: rgba(255, 255, 255, 0.07);
+  --accent: #ffd700;
+  --accent2: #ffb300;
+  --gold: #ffd700;
+  --gold2: rgba(255,215,0,0.7);
+  --green: #a5d6a7;
+  --red: #ef9a9a;
+  --text: #bcc8d8;
+  --dim: rgba(188, 200, 216, 0.38);
+  --radius: 18px;
+  --ice: #7ec8e3;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.bg-gradient {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 10%, rgba(255,215,0,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 20% 90%, rgba(255,179,0,0.05) 0%, transparent 60%);
+}
+#particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+.topbar {
+  height: 52px !important; padding: 0 24px;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(6,11,20,0.88); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 50; backdrop-filter: blur(20px);
+}
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.topbar-back {
+  font-size: 13px; color: var(--dim); text-decoration: none;
+  padding: 5px 14px; border-radius: 10px;
+  border: 1px solid rgba(255,215,0,0.15);
+  transition: all 0.3s; flex-shrink: 0;
+}
+.topbar-back:hover { color: var(--text); background: rgba(255,215,0,0.08); border-color: rgba(255,215,0,0.35); }
+.topbar-title { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.topbar-sub{font-size:11px;color:var(--dim);margin-top:2px}
+.topbar-location { font-size: 12px; color: var(--dim); cursor: pointer; transition: color 0.3s; }
+.topbar-location:hover { color: var(--text); }
+
+.main {
+  position: relative; z-index: 1;
+  max-width: 1400px; margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+/* ===== 两栏布局 ===== */
+.main-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+/* 弹窗输入框 */
+.modal-input{width:100%;padding:9px 12px;background:rgba(15,30,55,0.8);border:1px solid rgba(100,160,255,0.18);border-radius:10px;color:#9bb8d4;font-size:13px;font-family:inherit;outline:none;margin-top:4px;box-sizing:border-box}
+.modal-input:focus{border-color:rgba(100,180,255,0.5);box-shadow:0 0 12px rgba(60,120,255,0.15)}
+.field-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+
+/* ===== 通用卡片 ===== */
+.card {
+  background: var(--card);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  position: relative;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,215,0,0.3), transparent);
+}
+.card-title {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 15px; font-weight: 700; margin-bottom: 12px; color: var(--gold);
+}
+
+/* ===== 当前状态概览 ===== */
+.status-hero {
+  background: linear-gradient(135deg, rgba(255,215,0,0.08), rgba(255,179,0,0.04));
+  border: 1px solid rgba(255,215,0,0.15);
+  border-radius: 14px; padding: 14px; margin-bottom: 14px;
+}
+.status-hero-title { font-size: 13px; font-weight: 700; color: var(--gold); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.status-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.status-item {
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px; padding: 10px 12px;
+}
+.status-item .s-label { font-size: 10px; color: var(--dim); margin-bottom: 3px; }
+.status-item .s-value { font-size: 12px; color: var(--text); font-weight: 600; }
+.status-item .s-value.bad { color: var(--red) }
+.status-item .s-value.good { color: var(--green) }
+
+/* ===== 求职意向 ===== */
+.job-targets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.job-tag {
+  font-size: 11px; padding: 4px 10px; border-radius: 20px;
+  background: rgba(255,215,0,0.08); border: 1px solid rgba(255,215,0,0.15);
+  color: var(--gold);
+}
+
+/* ===== 筛选条件 ===== */
+.filter-panel {
+  background: rgba(255,215,0,0.04); border: 1px solid rgba(255,215,0,0.1);
+  border-radius: 14px; padding: 14px; margin-bottom: 14px;
+}
+.filter-title { font-size: 13px; font-weight: 700; color: var(--gold); margin-bottom: 10px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+.filter-row:last-child { margin-bottom: 0 }
+.filter-label { font-size: 11px; color: var(--dim); min-width: 48px; }
+.filter-btn {
+  font-size: 11px; padding: 4px 10px; border-radius: 20px; cursor: pointer;
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text); transition: all 0.2s;
+}
+.filter-btn:hover { border-color: rgba(255,215,0,0.3); background: rgba(255,215,0,0.05); }
+.filter-btn.active {
+  background: rgba(255,215,0,0.15); border-color: rgba(255,215,0,0.35);
+  color: var(--gold);
+}
+.filter-note { font-size: 10px; color: var(--dim); margin-top: 6px; padding: 6px 10px; background: rgba(255,255,255,0.02); border-radius: 8px; }
+
+/* ===== 平台链接 ===== */
+.platforms { display: flex; flex-direction: column; gap: 10px; }
+.platform-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 12px;
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+  cursor: pointer; transition: all 0.25s; text-decoration: none; color: var(--text);
+}
+.platform-card:hover { border-color: rgba(255,215,0,0.25); background: rgba(255,215,0,0.05); transform: translateY(-1px); }
+.platform-icon { font-size: 24px; flex-shrink: 0; }
+.platform-info { flex: 1 }
+.platform-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.platform-desc { font-size: 11px; color: var(--dim) }
+.platform-badge {
+  font-size: 10px; padding: 3px 8px; border-radius: 20px;
+  background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.2);
+  color: var(--gold); flex-shrink: 0;
+}
+.platform-badge.active { background: rgba(165,214,167,0.1); border-color: rgba(165,214,167,0.2); color: var(--green); }
+
+/* ===== 简历管理 ===== */
+.resume-links { display: flex; flex-direction: column; gap: 8px; }
+.resume-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+  text-decoration: none; color: var(--text); transition: all 0.2s;
+}
+.resume-card:hover { border-color: rgba(255,215,0,0.2); background: rgba(255,215,0,0.04); }
+.resume-card .r-icon { font-size: 18px; }
+.resume-card .r-name { font-size: 13px; font-weight: 600; flex: 1 }
+.resume-card .r-status { font-size: 10px; color: var(--green); }
+.resume-card .r-arrow { font-size: 12px; color: var(--dim) }
+
+/* ===== 求职提醒 ===== */
+.tips-card { margin-top: 14px; }
+.tips-list { list-style: none; }
+.tips-list li {
+  font-size: 12px; color: var(--dim); padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.tips-list li:last-child { border-bottom: none }
+.tips-list li::before { content: '💡'; flex-shrink: 0; }
+
+/* ===== 通勤地图说明 ===== */
+.map-note {
+  background: rgba(126,200,227,0.05); border: 1px solid rgba(126,200,227,0.1);
+  border-radius: 10px; padding: 10px 12px; margin-top: 14px;
+}
+.map-note-title { font-size: 12px; font-weight: 700; color: var(--ice); margin-bottom: 6px; }
+.map-note p { font-size: 11px; color: var(--dim); line-height: 1.6; }
+
+/* ===== 右栏 ===== */
+.right-panel { display: flex; flex-direction: column; gap: 14px; }
+
+/* ===== 好工作标准 ===== */
+.standard-list { display: flex; flex-direction: column; gap: 8px; }
+.standard-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 10px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+}
+.standard-icon { font-size: 16px; }
+.standard-text { font-size: 12px; color: var(--text); flex: 1 }
+.standard-check {
+  font-size: 10px; padding: 2px 7px; border-radius: 20px;
+  background: rgba(165,214,167,0.1); border: 1px solid rgba(165,214,167,0.2);
+  color: var(--green);
+}
+
+/* ===== 距离参考 ===== */
+.distance-ref { margin-top: 14px; }
+.distance-ref .d-title { font-size: 12px; font-weight: 700; color: var(--ice); margin-bottom: 8px; }
+.distance-ref .d-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 11px; color: var(--dim); border-bottom: 1px solid rgba(255,255,255,0.04); }
+.distance-ref .d-row:last-child { border-bottom: none }
+.distance-ref .d-val { color: var(--text) }
+
+/* ===== 求职心态 ===== */
+.mindset {
+  background: linear-gradient(135deg, rgba(165,214,167,0.06), rgba(126,200,227,0.04));
+  border: 1px solid rgba(165,214,167,0.1); border-radius: 12px;
+  padding: 12px 14px; margin-top: 14px;
+}
+.mindset-title { font-size: 12px; font-weight: 700; color: var(--green); margin-bottom: 8px; }
+.mindset p { font-size: 11px; color: var(--dim); line-height: 1.6; }
+
+/* ===== 主动出击 ===== */
+.action-panel {
+  background: linear-gradient(135deg, rgba(255,215,0,0.08), rgba(255,179,0,0.04));
+  border: 1px solid rgba(255,215,0,0.15); border-radius: 14px; padding: 14px;
+}
+.action-title { font-size: 13px; font-weight: 700; color: var(--gold); margin-bottom: 10px; }
+.action-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 12px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,179,0,0.1));
+  border: 1px solid rgba(255,215,0,0.3);
+  color: var(--gold); font-size: 14px; font-weight: 700;
+  cursor: pointer; text-decoration: none; transition: all 0.25s;
+  margin-bottom: 8px;
+}
+.action-btn:hover { background: linear-gradient(135deg, rgba(255,215,0,0.3), rgba(255,179,0,0.2)); transform: translateY(-1px); }
+.action-btn:last-child { margin-bottom: 0 }
+.action-btn .btn-icon { font-size: 16px; }
+.action-btn .btn-text { font-size: 13px; }
+.action-btn .btn-sub { font-size: 10px; opacity: 0.7; display: block; }
+</style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+<canvas id="particles"></canvas>
+
+<!-- 顶部 -->
+<div class="topbar">
+  <a class="topbar-back" href="javascript:void(0)" onclick="parentNav('hub')">← 主页</a>
+  <div class="topbar-title">💎 金钻舱</div>
+  <div class="topbar-right">
+    <div class="topbar-location" id="topbarLocation" onclick="toggleEditProfile()" style="cursor:pointer">📍 点击设置你的工作城市</div>
+  </div>
+</div>
+
+<div class="main">
+<div class="main-grid">
+
+<!-- ========== 左栏 ========== -->
+<div class="left-panel">
+
+  <!-- 当前状态概览 -->
+  <div class="card">
+    <div class="card-title">📋 当前状态 <span style="font-size:10px;color:var(--dim);cursor:pointer;margin-left:auto" onclick="toggleEditProfile()">✏️ 编辑</span></div>
+    <div id="profileView">
+      <div class="status-hero">
+        <div class="status-hero-title" id="currentCompany">🏢 请填写当前公司</div>
+        <div class="status-row" id="statusGrid">
+          <div class="status-item"><div class="s-label">在职状态</div><div class="s-value" id="sStatus">--</div></div>
+          <div class="status-item"><div class="s-label">在岗时间</div><div class="s-value" id="sDuration">--</div></div>
+          <div class="status-item"><div class="s-label">工作时间</div><div class="s-value" id="sSchedule">--</div></div>
+          <div class="status-item"><div class="s-label">保险福利</div><div class="s-value" id="sBenefit">--</div></div>
+          <div class="status-item"><div class="s-label">通勤距离</div><div class="s-value" id="sCommute">--</div></div>
+          <div class="status-item"><div class="s-label">备注</div><div class="s-value" id="sNote">--</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="profileEdit" style="display:none;position:relative;z-index:99999">
+      <div style="display:grid;gap:8px">
+        <input id="eCompany" placeholder="当前公司名称" style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="ePosition" placeholder="职位" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+          <input id="eStatus" placeholder="在职状态（如：在职看机会）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="eDuration" placeholder="在岗时间（如：2023.10至今）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+          <input id="eSchedule" placeholder="工作时间（如：大小周）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="eBenefit" placeholder="保险福利（如：五险+法节）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+          <input id="eCommute" placeholder="通勤距离（如：离家近）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="eCity" placeholder="工作城市" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+          <input id="eNote" placeholder="备注" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <button onclick="saveProfile()" style="width:100%;padding:10px;border-radius:10px;background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,179,0,0.1));border:1px solid rgba(255,215,0,0.3);color:var(--gold);font-size:13px;font-weight:700;cursor:pointer">💾 保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 求职意向 -->
+  <div class="card">
+    <div class="card-title">🎯 求职方向 <span style="font-size:10px;color:var(--dim);cursor:pointer;margin-left:auto" onclick="toggleEditTarget()">✏️ 编辑</span></div>
+    <div id="targetView">
+      <div style="font-size:12px;color:var(--dim);margin-bottom:8px">岗位类型</div>
+      <div class="job-targets" id="jobTags"><span class="job-tag" style="opacity:0.5">请添加求职方向</span></div>
+      <div style="margin-top:12px">
+        <div style="font-size:12px;color:var(--dim);margin-bottom:8px">期望条件</div>
+        <div class="status-row">
+          <div class="status-item"><div class="s-label">薪资范围</div><div class="s-value" id="tSalary">--</div></div>
+          <div class="status-item"><div class="s-label">工作地点</div><div class="s-value" id="tLocation">--</div></div>
+          <div class="status-item"><div class="s-label">通勤时间</div><div class="s-value" id="tCommute">--</div></div>
+          <div class="status-item"><div class="s-label">求职状态</div><div class="s-value" id="tStatus">--</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="targetEdit" style="display:none;position:relative;z-index:99999">
+      <div style="display:grid;gap:8px">
+        <input id="eJobs" placeholder="岗位类型，逗号分隔（如：HR主管,行政管理）" style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="eSalary" placeholder="薪资范围（如：8-13K）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+          <input id="eLocation" placeholder="期望地点" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input id="eTCommute" placeholder="期望通勤时间" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+          <input id="eTStatus" placeholder="求职状态（如：在职看看）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <button onclick="saveTarget()" style="width:100%;padding:10px;border-radius:10px;background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,179,0,0.1));border:1px solid rgba(255,215,0,0.3);color:var(--gold);font-size:13px;font-weight:700;cursor:pointer">💾 保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 筛选条件 -->
+  <div class="card">
+    <div class="card-title">🔍 筛选条件</div>
+    <div class="filter-panel" style="margin-bottom:12px">
+      <div class="filter-row">
+        <span class="filter-label">通勤</span>
+        <span class="filter-btn active" onclick="toggleFilter(this,'dist',30)">30分钟内</span>
+        <span class="filter-btn" onclick="toggleFilter(this,'dist',20)">20分钟内</span>
+        <span class="filter-btn" onclick="toggleFilter(this,'dist',10)">10分钟内</span>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">薪资</span>
+        <span class="filter-btn active" onclick="toggleFilter(this,'sal',8)">8K以上</span>
+        <span class="filter-btn" onclick="toggleFilter(this,'sal',10)">10K以上</span>
+        <span class="filter-btn" onclick="toggleFilter(this,'sal',12)">12K以上</span>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">制度</span>
+        <span class="filter-btn" onclick="toggleFilter(this,'sys','双休')">双休</span>
+        <span class="filter-btn active" onclick="toggleFilter(this,'sys','大小周')">大小周</span>
+        <span class="filter-btn active" onclick="toggleFilter(this,'sys','单休')">单休❌</span>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">公司</span>
+        <span class="filter-btn active" onclick="toggleFilter(this,'eval','good')">好评优先</span>
+        <span class="filter-btn" onclick="toggleFilter(this,'eval','all')">全部</span>
+      </div>
+      <div class="filter-note">
+        📌 以上筛选条件用于提醒自己找工作中注意辨别，点击下方平台链接后在平台内使用更精准的筛选功能
+      </div>
+    </div>
+  </div>
+
+  <!-- 简历管理 -->
+  <div class="card">
+    <div class="card-title">📄 我的简历</div>
+    <div class="resume-links">
+      <a class="resume-card" href="https://www.zhipin.com/web/resume/myResume" target="_blank">
+        <span class="r-icon">💼</span>
+        <span class="r-name">Boss直聘</span>
+        <span class="r-status">简历已开放</span>
+        <span class="r-arrow">↗</span>
+      </a>
+      <a class="resume-card" href="https://www.zlzp.com" target="_blank">
+        <span class="r-icon">🌐</span>
+        <span class="r-name">智联招聘</span>
+        <span class="r-status">简历已开放</span>
+        <span class="r-arrow">↗</span>
+      </a>
+      <a class="resume-card" href="https://www.liepin.com" target="_blank">
+        <span class="r-icon">🎯</span>
+        <span class="r-name">猎聘</span>
+        <span class="r-status">简历已开放</span>
+        <span class="r-arrow">↗</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 通勤参考 -->
+  <div class="map-note">
+    <div class="map-note-title">🗺️ 通勤参考 <span style="font-size:10px;color:var(--dim);cursor:pointer" onclick="toggleEditCommute()">✏️ 编辑</span></div>
+    <div id="commuteView">
+      <div class="distance-ref" id="commuteList">
+        <div style="text-align:center;padding:10px;color:var(--dim);font-size:12px">暂未设置通勤信息</div>
+      </div>
+    </div>
+    <div id="commuteEdit" style="display:none;position:relative;z-index:99999">
+      <div style="display:grid;gap:6px;margin-bottom:8px">
+        <input class="commute-input" placeholder="地点（如：市中心）" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <input class="commute-dist" placeholder="距离/时间" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        </div>
+        <button onclick="addCommuteItem()" style="padding:6px;border-radius:8px;background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);color:var(--gold);font-size:12px;cursor:pointer">+ 添加</button>
+      </div>
+      <button onclick="saveCommute()" style="width:100%;padding:8px;border-radius:10px;background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,179,0,0.1));border:1px solid rgba(255,215,0,0.3);color:var(--gold);font-size:12px;font-weight:700;cursor:pointer">💾 保存</button>
+    </div>
+  </div>
+
+  <!-- 求职提醒 -->
+  <div class="card tips-card">
+    <div class="card-title">💡 求职提醒</div>
+    <ul class="tips-list">
+      <li>智联有离职员工评价功能，评价差的直接排除</li>
+      <li>大小周优于单休，但双休才是最优解</li>
+      <li>确认五险一金全额缴纳，不接受试用期不给保险</li>
+      <li>薪资要谈，不要只接受对方开的价</li>
+      <li>通勤时间超过30分钟慎重考虑，折算时间成本</li>
+      <li>合同要仔细看，拒绝空白合同</li>
+      <li>骑驴找马最稳，别裸辞</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- ========== 右栏 ========== -->
+<div class="right-panel">
+
+  <!-- 精准搜索 -->
+  <div class="card">
+    <div class="card-title">🚀 求职平台（点击直达）</div>
+    <div class="platforms">
+
+      <a class="platform-card" href="https://www.zhipin.com" target="_blank">
+        <span class="platform-icon">👔</span>
+        <div class="platform-info">
+          <div class="platform-name">Boss直聘</div>
+          <div class="platform-desc">国内最大招聘平台，直接和HR/老板聊</div>
+        </div>
+        <span class="platform-badge">推荐</span>
+      </a>
+
+      <a class="platform-card" href="https://www.zhaopin.com" target="_blank">
+        <span class="platform-icon">🌐</span>
+        <div class="platform-info">
+          <div class="platform-name">智联招聘</div>
+          <div class="platform-desc">老牌招聘平台，含离职员工评价功能</div>
+        </div>
+        <span class="platform-badge">含评价</span>
+      </a>
+
+      <a class="platform-card" href="https://www.liepin.com" target="_blank">
+        <span class="platform-icon">🎯</span>
+        <div class="platform-info">
+          <div class="platform-name">猎聘</div>
+          <div class="platform-desc">中高端职位，猎头+企业直招</div>
+        </div>
+        <span class="platform-badge">猎头</span>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- 好工作标准 -->
+  <div class="card">
+    <div class="card-title">⭐ 优质工作标准</div>
+    <div class="standard-list">
+      <div class="standard-item">
+        <span class="standard-icon">💰</span>
+        <span class="standard-text" id="stdSalary">薪资达到期望值，不含绩效虚高</span>
+        <span class="standard-check">必达</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">📅</span>
+        <span class="standard-text">双休优先，大小周可接受，单休免谈</span>
+        <span class="standard-check">必达</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">🛡️</span>
+        <span class="standard-text">五险一金全额缴纳，试用期也要交</span>
+        <span class="standard-check">必达</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">🏠</span>
+        <span class="standard-text">通勤30分钟内，不超45分钟</span>
+        <span class="standard-check">必达</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">⭐</span>
+        <span class="standard-text">公司评价良好，无明显负面（智联查评价）</span>
+        <span class="standard-check">重要</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">🏢</span>
+        <span class="standard-text">行业正规，不是皮包公司或传销</span>
+        <span class="standard-check">重要</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">📝</span>
+        <span class="standard-text">合同条款清晰，不签空白合同</span>
+        <span class="standard-check">重要</span>
+      </div>
+      <div class="standard-item">
+        <span class="standard-icon">🎁</span>
+        <span class="standard-text">有年终奖/节日福利/餐补（加分项）</span>
+        <span class="standard-check">加分</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主动出击 -->
+  <div class="action-panel">
+    <div class="action-title">⚡ 快捷搜索</div>
+    <div style="padding:8px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid var(--border);margin-bottom:10px">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="searchKeyword" placeholder="输入职位关键词（如：HR主管）" style="flex:1;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+        <button onclick="quickSearch()" style="padding:8px 14px;border-radius:8px;background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,179,0,0.1));border:1px solid rgba(255,215,0,0.3);color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">🔍 搜索</button>
+      </div>
+      <div id="searchResults" style="margin-top:8px"></div>
+    </div>
+    <div class="action-btn" onclick="window.open('https://www.zhipin.com','_blank')">
+      <span class="btn-icon">👔</span>
+      <div>
+        <div class="btn-text">Boss直聘</div>
+        <span class="btn-sub">直接和HR聊天</span>
+      </div>
+    </div>
+    <div class="action-btn" onclick="window.open('https://www.liepin.com','_blank')">
+      <span class="btn-icon">🎯</span>
+      <div>
+        <div class="btn-text">猎聘</div>
+        <span class="btn-sub">中高端机会</span>
+      </div>
+    </div>
+    <div class="action-btn" onclick="window.open('https://www.zhaopin.com','_blank')">
+      <span class="btn-icon">🔍</span>
+      <div>
+        <div class="btn-text">智联招聘</div>
+        <span class="btn-sub">含离职员工评价</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 求职心态 -->
+  <div class="mindset">
+    <div class="mindset-title">🌿 求职心态</div>
+    <p>在职找下家是最有利的位置——不急需，不将就。机会来了认真谈，不合适就继续看。</p>
+    <p style="margin-top:6px">好的开始是成功的一半，保持积极心态 💪</p>
+  </div>
+
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+// ============ 用户自填数据 ============
+const STORAGE_KEY = 'cockpit_jingzuan_data';
+
+function getData(){
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+}
+function saveData(data){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// 当前状态
+function toggleEditProfile(){
+  var d=getData();
+  if(document.getElementById('jingModal')) return;
+  var ov=document.createElement('div');
+  ov.id='jingModal';
+  ov.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)';
+  ov.innerHTML='<div style="background:rgba(12,20,35,0.98);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:460px;max-height:80vh;overflow-y:auto">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">'
+    +'<div style="font-size:16px;font-weight:700;color:var(--accent)">📋 编辑资料</div>'
+    +'<span onclick="this.parentElement.parentElement.parentElement.remove()" style="cursor:pointer;font-size:18px;color:var(--dim)">✕</span></div>'
+    +'<div style="display:grid;gap:10px">'
+    +'<input id="mCompany" placeholder="公司名称" value="'+(d.company||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mPosition" placeholder="职位" value="'+(d.position||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +'<input id="mStatus" placeholder="状态（在职/离职）" value="'+(d.status||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mDuration" placeholder="工作年限" value="'+(d.duration||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px"></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +'<input id="mSchedule" placeholder="作息（如：大小周）" value="'+(d.schedule||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mBenefit" placeholder="福利（如：五险）" value="'+(d.benefit||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px"></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +'<input id="mCity" placeholder="城市" value="'+(d.city||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mCommute" placeholder="通勤（如：30min）" value="'+(d.commute||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px"></div>'
+    +'<textarea id="mNote" placeholder="备注..." rows="3" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px;resize:vertical;font-family:inherit">'+(d.note||'')+'</textarea>'
+    +'<button onclick="saveModalProfile()" style="padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(79,195,247,0.2),rgba(0,180,216,0.1));border:1px solid rgba(79,195,247,0.3);color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;margin-top:4px">💾 保存</button>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+}
+function saveProfile(){
+  const d=getData();
+  d.company=document.getElementById('eCompany').value.trim();
+  d.position=document.getElementById('ePosition').value.trim();
+  d.status=document.getElementById('eStatus').value.trim();
+  d.duration=document.getElementById('eDuration').value.trim();
+  d.schedule=document.getElementById('eSchedule').value.trim();
+  d.benefit=document.getElementById('eBenefit').value.trim();
+  d.commute=document.getElementById('eCommute').value.trim();
+  d.city=document.getElementById('eCity').value.trim();
+  d.note=document.getElementById('eNote').value.trim();
+  saveData(d);
+  renderProfile(d);
+  toggleEditProfile();
+}
+function saveModalProfile(btn){
+  var d=getData();
+  d.company=document.getElementById('mCompany').value.trim();
+  d.position=document.getElementById('mPosition').value.trim();
+  d.status=document.getElementById('mStatus').value.trim();
+  d.duration=document.getElementById('mDuration').value.trim();
+  d.schedule=document.getElementById('mSchedule').value.trim();
+  d.benefit=document.getElementById('mBenefit').value.trim();
+  d.city=document.getElementById('mCity').value.trim();
+  d.commute=document.getElementById('mCommute').value.trim();
+  d.note=document.getElementById('mNote').value.trim();
+  saveData(d);
+  renderProfile(d);
+  document.body.removeChild(btn.parentElement.parentElement);
+}
+
+function renderProfile(d){
+  const company = d.company||'请填写当前公司';
+  const position = d.position||'';
+  document.getElementById('currentCompany').textContent = `🏢 ${company}${position?' · '+position:''}`;
+  document.getElementById('sStatus').textContent = d.status||'--';
+  document.getElementById('sDuration').textContent = d.duration||'--';
+  document.getElementById('sSchedule').textContent = d.schedule||'--';
+  document.getElementById('sBenefit').textContent = d.benefit||'--';
+  document.getElementById('sCommute').textContent = d.commute||'--';
+  document.getElementById('sNote').textContent = d.note||'--';
+  if(d.city) document.getElementById('topbarLocation').textContent = `📍 ${d.city}`;
+}
+
+// 求职方向
+function toggleEditTarget(){
+  var d=getData();
+  if(document.getElementById('jingModal')) return;
+  var ov=document.createElement('div');
+  ov.id='jingModal';
+  ov.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)';
+  ov.innerHTML='<div style="background:rgba(12,20,35,0.98);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:460px;max-height:80vh;overflow-y:auto">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">'
+    +'<div style="font-size:16px;font-weight:700;color:var(--accent)">🎯 编辑求职方向</div>'
+    +'<span onclick="this.parentElement.parentElement.parentElement.remove()" style="cursor:pointer;font-size:18px;color:var(--dim)">✕</span></div>'
+    +'<div style="display:grid;gap:10px">'
+    +'<input id="mJobTarget" placeholder="意向岗位（逗号分隔,如:HR,行政,运营)" value="'+(d.jobs||[]).join(',')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +'<input id="mSalary" placeholder="期望薪资(K)" value="'+(d.salary||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mLocation" placeholder="期望地点" value="'+(d.location||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px"></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+    +'<input id="mTCommute" placeholder="通勤容忍度" value="'+(d.tCommute||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mTStatus" placeholder="求职状态" value="'+(d.tStatus||'')+'" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px"></div>'
+    +'<button onclick="saveTarget()" style="padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(79,195,247,0.2),rgba(0,180,216,0.1));border:1px solid rgba(79,195,247,0.3);color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;margin-top:4px">💾 保存</button>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+}
+
+function toggleEditCommute(){
+  var d=getData();
+  if(document.getElementById('jingModal')) return;
+  var ov=document.createElement('div');
+  ov.id='jingModal';
+  ov.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)';
+  var items=d.commuteList||[];
+  var html='<div style="background:rgba(12,20,35,0.98);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:24px;width:90%;max-width:460px;max-height:80vh;overflow-y:auto">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">'
+    +'<div style="font-size:16px;font-weight:700;color:var(--accent)">🗺️ 通勤参考</div>'
+    +'<span onclick="this.parentElement.parentElement.parentElement.remove()" style="cursor:pointer;font-size:18px;color:var(--dim)">✕</span></div>'
+    +'<div style="display:grid;gap:8px;margin-bottom:12px" id="commuteModalList">';
+  for(var i=0;i<items.length;i++){
+    html+='<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border)"><span style="font-size:13px;color:var(--text);flex:1">'+items[i].text+'</span><span style="font-size:11px;color:var(--dim)">'+items[i].dist+'</span><span onclick="this.parentElement.remove()" style="cursor:pointer;color:#ff6b6b;font-size:14px">✕</span></div>';
+  }
+  html+='</div>'
+    +'<div style="display:flex;gap:6px;margin-bottom:12px">'
+    +'<input id="mCommuteText" placeholder="地点名" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<input id="mCommuteDist" placeholder="距离" style="width:80px;padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:14px">'
+    +'<button onclick="addCommuteModal()" style="padding:10px 16px;border-radius:10px;background:rgba(79,195,247,0.1);border:1px solid rgba(79,195,247,0.2);color:var(--accent);font-size:13px;cursor:pointer;white-space:nowrap">+ 添加</button></div>'
+    +'<button onclick="saveCommute()" style="width:100%;padding:12px;border-radius:12px;background:linear-gradient(135deg,rgba(79,195,247,0.2),rgba(0,180,216,0.1));border:1px solid rgba(79,195,247,0.3);color:var(--accent);font-size:14px;font-weight:700;cursor:pointer">💾 保存</button>'
+    +'</div>';
+  ov.innerHTML=html;
+  document.body.appendChild(ov);
+}
+function addCommuteModal(){
+  var text=document.getElementById('mCommuteText').value.trim();
+  var dist=document.getElementById('mCommuteDist').value.trim();
+  if(!text) return;
+  var container=document.getElementById('commuteModalList');
+  var div=document.createElement('div');
+  div.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border)';
+  div.innerHTML='<span style="font-size:13px;color:var(--text);flex:1">'+text+'</span><span style="font-size:11px;color:var(--dim)">'+dist+'</span><span onclick="this.parentElement.remove()" style="cursor:pointer;color:#ff6b6b;font-size:14px">✕</span>';
+  container.appendChild(div);
+  document.getElementById('mCommuteText').value='';
+  document.getElementById('mCommuteDist').value='';
+}
+function saveCommute(){
+  var items=[];
+  var rows=document.querySelectorAll('#commuteModalList > div');
+  for(var i=0;i<rows.length;i++){
+    var t=rows[i].querySelector('span:first-child').textContent;
+    var d=rows[i].querySelector('span:nth-child(2)').textContent;
+    items.push({text:t,dist:d});
+  }
+  var data=getData();
+  data.commuteList=items;
+  saveData(data);
+  renderCommuteView(data);
+  document.getElementById('jingModal').remove();
+}
+function renderCommuteView(d){
+  var items=d.commuteList||[];
+  var cEl=document.getElementById('commuteView');
+  if(cEl){ cEl.innerHTML=items.length>0?items.map(function(i){return '<div style="padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.03);font-size:12px;display:flex;justify-content:space-between"><span>'+i.text+'</span><span style="color:var(--dim)">'+i.dist+'</span></div>';}).join(''):'<div style="font-size:11px;color:var(--dim);padding:8px">尚未填写通勤参考</div>'; }
+}
+
+function saveTarget(){
+  var d=getData();
+  var jobs=document.getElementById('mJobTarget').value.split(/[,，]/).map(function(s){return s.trim();}).filter(Boolean);
+  d.jobs=jobs;
+  d.salary=document.getElementById('mSalary').value.trim();
+  d.location=document.getElementById('mLocation').value.trim();
+  d.tCommute=document.getElementById('mTCommute').value.trim();
+  d.tStatus=document.getElementById('mTStatus').value.trim();
+  saveData(d);
+  renderTarget(d);
+  var ov=document.getElementById('jingModal');
+  if(ov) ov.remove();
+}
+
+function renderTarget(d){
+  const tags = document.getElementById('jobTags');
+  if(d.jobs && d.jobs.length){
+    tags.innerHTML = d.jobs.map(j=>`<span class="job-tag">${j}</span>`).join('');
+  }
+  document.getElementById('tSalary').textContent = d.salary||'--';
+  document.getElementById('tLocation').textContent = d.location||'--';
+  document.getElementById('tCommute').textContent = d.tCommute||'--';
+  document.getElementById('tStatus').textContent = d.tStatus||'--';
+  if(d.salary){
+    document.getElementById('stdSalary').textContent = `薪资 ≥ ${d.salary.split('-')[0]}K，不含绩效虚高`;
+  }
+}
+
+// 通勤参考
+let commuteItems = [];
+function toggleEditCommute(){
+  const v=document.getElementById('commuteView'), e=document.getElementById('commuteEdit');
+  const show = v.style.display!=='none';
+  v.style.display = show ? 'none' : '';
+  e.style.display = show ? '' : 'none';
+  if(show){
+    commuteItems = getData().commuteList || [];
+    renderCommuteEdit();
+  }
+}
+
+function addCommuteItem(){
+  const inputs = document.querySelectorAll('.commute-input');
+  const dists = document.querySelectorAll('.commute-dist');
+  const text = inputs[inputs.length-1].value.trim();
+  const dist = dists[dists.length-1].value.trim();
+  if(!text) return;
+  commuteItems.push({text, dist});
+  renderCommuteEdit();
+}
+
+function renderCommuteEdit(){
+  const container = document.getElementById('commuteEdit');
+  // 保留按钮，清空输入区
+  let html = '<div style="display:grid;gap:6px;margin-bottom:8px">';
+  commuteItems.forEach((item,i)=>{
+    html += `<div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:13px;flex:1">${item.text}</span>
+      <span style="font-size:12px;color:var(--dim)">${item.dist}</span>
+      <span onclick="commuteItems.splice(${i},1);renderCommuteEdit()" style="cursor:pointer;color:var(--dim);font-size:11px">✕</span>
+    </div>`;
+  });
+  html += `<input class="commute-input" placeholder="地点" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+    <input class="commute-dist" placeholder="距离/时间" style="padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--text);font-size:13px">
+    <button onclick="addCommuteItem()" style="padding:6px;border-radius:8px;background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);color:var(--gold);font-size:12px;cursor:pointer">+ 添加</button>
+    </div>
+    <button onclick="saveCommute()" style="width:100%;padding:8px;border-radius:10px;background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,179,0,0.1));border:1px solid rgba(255,215,0,0.3);color:var(--gold);font-size:12px;font-weight:700;cursor:pointer">💾 保存</button>`;
+  // 更新按钮前面的div
+  const editDiv = container.querySelector('div:first-child');
+  if(editDiv) editDiv.outerHTML = html;
+  else container.innerHTML = html;
+}
+
+function saveCommute(){
+  const d=getData();
+  d.commuteList=commuteItems;
+  saveData(d);
+  renderCommute(d);
+  toggleEditCommute();
+}
+
+function renderCommute(d){
+  const el = document.getElementById('commuteList');
+  const items = d.commuteList||[];
+  if(items.length===0){
+    el.innerHTML = '<div style="text-align:center;padding:10px;color:var(--dim);font-size:12px">暂未设置通勤信息</div>';
+  } else {
+    el.innerHTML = items.map(item=>`<div class="d-row"><span>${item.text}</span><span class="d-val">🚗 ${item.dist}</span></div>`).join('');
+  }
+}
+
+// 快捷搜索
+function quickSearch(){
+  const kw = document.getElementById('searchKeyword').value.trim();
+  if(!kw) return;
+  const results = document.getElementById('searchResults');
+  const encoded = encodeURIComponent(kw);
+  results.innerHTML = `
+    <div style="display:grid;gap:6px">
+      <a href="https://www.zhipin.com/web/geek/job?query=${encoded}" target="_blank" style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:12px">
+        <span>👔</span><span style="flex:1">Boss直聘 搜"${kw}"</span><span style="color:var(--dim)">↗</span>
+      </a>
+      <a href="https://sou.zhaopin.com/?kw=${encoded}" target="_blank" style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:12px">
+        <span>🌐</span><span style="flex:1">智联招聘 搜"${kw}"</span><span style="color:var(--dim)">↗</span>
+      </a>
+      <a href="https://www.liepin.com/so/?keyWord=${encoded}" target="_blank" style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:12px">
+        <span>🎯</span><span style="flex:1">猎聘 搜"${kw}"</span><span style="color:var(--dim)">↗</span>
+      </a>
+    </div>
+  `;
+}
+
+// ============ 初始化 ============
+const data = getData();
+renderProfile(data);
+renderTarget(data);
+renderCommute(data);
+
+// 筛选按钮切换
+function toggleFilter(btn, type, value) {
+  // 同类型互斥
+  const siblings = btn.parentElement.querySelectorAll('.filter-btn');
+  siblings.forEach(b => {
+    if (b !== btn) b.classList.remove('active');
+  });
+  btn.classList.toggle('active');
+  // 提示（目前为展示用，精准筛选在平台内完成）
+  const tips = {
+    dist: `通勤筛选：${value}分钟内`,
+    sal: `薪资筛选：${value}K以上`,
+    sys: `制度筛选：${value}`,
+    eval: `公司评价：${value === 'good' ? '好评优先' : '全部'}`
+  };
+  if (tips[type]) {
+    parent.postMessage({ type: 'cockpit-msg', text: `💎 已设置${tips[type]}` }, '*');
+  }
+}
+
+// 发送已加载消息
+window.addEventListener('load', () => {
+  parent.postMessage({ type: 'cockpit-loaded', page: 'jingzuan' }, '*');
+});
+
+// 导航函数
+function parentNav(page){ try{parent.navigate(page);}catch(e){window.location.href=page+'.html';} }
+</script>
+</body>
+</html>

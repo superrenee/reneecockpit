@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摸鱼舱 · 灵感库</title>
+<style>
+:root {
+  --bg: #060b14;
+  --card: rgba(12, 20, 35, 0.75);
+  --card2: rgba(16, 26, 48, 0.8);
+  --border: rgba(255, 255, 255, 0.06);
+  --accent: #5eb8e6;
+  --accent2: #6fc4d8;
+  --gold: #ffd54f;
+  --purple: #b388ff;
+  --pink: #f48fb1;
+  --text: #bcc8d8;
+  --dim: rgba(188, 200, 216, 0.4);
+  --radius: 18px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 顶栏 */
+.topbar {
+  height: 52px !important; padding: 0 24px;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(6, 11, 20, 0.88);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(20px);
+}
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar-back {
+  font-size: 14px; color: var(--dim); text-decoration: none;
+  padding: 5px 14px; border-radius: 10px;
+  border: 1px solid rgba(0,180,216,0.15);
+  transition: all 0.3s; flex-shrink: 0;
+}
+.topbar-back:hover { color: var(--text); background: rgba(0,180,216,0.1); border-color: rgba(0,180,216,0.35); }
+.topbar-title {
+  font-size: 18px; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.topbar-sub{font-size:11px;color:var(--dim);margin-top:2px}
+.tab-btn-sm {
+  padding: 5px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--dim); font-size: 12px; cursor: pointer;
+  transition: all 0.3s;
+}
+.tab-btn-sm.active {
+  background: rgba(255,213,79,0.12);
+  border-color: rgba(255,213,79,0.3);
+  color: var(--gold);
+}
+
+/* 粒子背景 */
+#particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+/* 主容器 */
+.main {
+  position: relative; z-index: 1;
+  max-width: 1200px; margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+/* 顶部统计行 */
+.stats-row {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px;
+}
+.stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 10px;
+  text-align: center; backdrop-filter: blur(20px);
+}
+.stat-card .num {
+  font-size: 24px; font-weight: 800;
+  background: linear-gradient(135deg, var(--gold), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+.stat-card .label { font-size: 10px; color: var(--dim); margin-top: 4px; }
+.stat-card .sub { font-size: 9px; color: var(--dim); opacity: 0.7; }
+
+/* 面板 */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* 三栏布局 */
+.grid-3 {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;
+}
+.grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+}
+
+/* 玻璃卡片 */
+.card {
+  background: var(--card);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(79,195,247,0.25), transparent);
+}
+.card-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 600; color: var(--text);
+  margin-bottom: 14px;
+}
+.card-title .icon { font-size: 18px; }
+
+/* ===== 摸鱼计时器 ===== */
+.timer-display {
+  text-align: center; margin-bottom: 14px;
+}
+.timer-time {
+  font-size: 48px; font-weight: 800;
+  background: linear-gradient(135deg, var(--gold), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.timer-status {
+  font-size: 12px; color: var(--dim); margin-top: 6px;
+}
+.timer-status.running { color: var(--gold); }
+.timer-status .dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--gold); margin-right: 6px;
+  animation: blink 1s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.timer-btns { display: flex; gap: 8px; }
+.timer-btn {
+  flex: 1; padding: 10px; border-radius: 12px; border: none;
+  font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+}
+.timer-start {
+  background: linear-gradient(135deg, var(--gold), #ffca28);
+  color: #1a1a2e;
+}
+.timer-start:hover { transform: scale(1.03); }
+.timer-stop {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  color: var(--dim);
+}
+.timer-stop:hover { background: rgba(255,82,82,0.1); color: #ef9a9a; }
+.timer-presets { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.preset-btn {
+  padding: 4px 10px; border-radius: 20px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--dim); font-size: 11px; cursor: pointer; transition: all 0.2s;
+}
+.preset-btn:hover { border-color: var(--gold); color: var(--gold); }
+.timer-log { margin-top: 12px; }
+.timer-log-title { font-size: 11px; color: var(--dim); margin-bottom: 8px; }
+.timer-log-list { display: flex; flex-direction: column; gap: 4px; }
+.timer-log-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 10px; border-radius: 8px;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+  font-size: 11px;
+}
+.timer-log-item .tag { color: var(--gold); font-weight: 600; }
+.timer-log-item .time { color: var(--dim); }
+
+/* ===== 精神状态 ===== */
+.state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.state-btn {
+  padding: 10px 8px; border-radius: 12px;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  color: var(--text); font-size: 12px; cursor: pointer;
+  text-align: center; transition: all 0.3s;
+}
+.state-btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.15); }
+.state-btn.selected { border-color: var(--accent); background: rgba(79,195,247,0.1); }
+.state-btn .emoji { font-size: 20px; display: block; margin-bottom: 3px; }
+.state-result {
+  margin-top: 12px; padding: 12px; border-radius: 12px;
+  background: rgba(79,195,247,0.06);
+  border: 1px solid rgba(79,195,247,0.15);
+  font-size: 12px; color: var(--accent); line-height: 1.6;
+}
+.state-result .tip { margin-top: 6px; font-size: 11px; color: var(--dim); }
+
+/* ===== 转盘 ===== */
+.wheel-container { display: flex; flex-direction: column; align-items: center; }
+.wheel-wrapper { position: relative; width: 280px; height: 280px; }
+.wheel-canvas {
+  width: 280px; height: 280px; border-radius: 50%;
+  box-shadow: 0 0 40px rgba(255,213,79,0.2);
+  transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.wheel-pointer {
+  position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+  width: 22px; height: 28px;
+  background: var(--gold);
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  z-index: 2;
+}
+.wheel-center {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: var(--gold);
+  box-shadow: 0 0 15px rgba(255,213,79,0.3);
+}
+.wheel-btn {
+  margin-top: 12px; padding: 10px 32px;
+  border-radius: 22px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, var(--gold), #ffca28);
+  color: #1a1a2e; font-size: 13px; font-weight: 700;
+  box-shadow: 0 4px 15px rgba(255,213,79,0.3);
+  transition: all 0.3s;
+}
+.wheel-btn:hover { transform: scale(1.05); }
+.wheel-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.wheel-result {
+  text-align: center; margin-top: 10px;
+  padding: 10px 14px; border-radius: 12px;
+  background: rgba(255,213,79,0.08);
+  border: 1px solid rgba(255,213,79,0.2);
+  font-size: 13px; color: var(--gold); font-weight: 600;
+  animation: popIn 0.4s ease; width: 100%;
+}
+@keyframes popIn { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+/* 借口网格 */
+.excuse-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.excuse-btn {
+  padding: 10px 8px; border-radius: 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--text); font-size: 12px; cursor: pointer;
+  text-align: center; transition: all 0.3s; line-height: 1.4;
+}
+.excuse-btn:hover {
+  background: rgba(79,195,247,0.1);
+  border-color: rgba(79,195,247,0.3);
+  transform: translateY(-2px);
+}
+.excuse-output {
+  margin-top: 10px; padding: 12px; border-radius: 12px;
+  background: rgba(79,195,247,0.06);
+  border: 1px solid rgba(79,195,247,0.15);
+  font-size: 12px; color: var(--accent); line-height: 1.6;
+  animation: fadeIn 0.3s ease;
+}
+
+/* 布谷鸟 */
+.cuckoo-time {
+  font-size: 38px; font-weight: 700;
+  background: linear-gradient(135deg, var(--purple), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  text-align: center; margin-bottom: 2px;
+}
+.cuckoo-date { font-size: 11px; color: var(--dim); text-align: center; margin-bottom: 14px; }
+.cuckoo-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 12px; border-radius: 14px;
+  background: linear-gradient(135deg, #7c4dff, #b388ff);
+  color: white; font-size: 13px; font-weight: 600;
+  border: none; cursor: pointer;
+  box-shadow: 0 4px 20px rgba(124,77,255,0.35);
+  transition: all 0.3s;
+}
+.cuckoo-btn:hover { transform: scale(1.02); }
+.cuckoo-output {
+  margin-top: 12px; padding: 14px; border-radius: 14px;
+  background: rgba(124,77,255,0.08);
+  border: 1px solid rgba(124,77,255,0.2);
+  animation: popIn 0.4s ease;
+}
+.cuckoo-output .poem {
+  font-size: 15px; color: #ce93d8; font-weight: 600; margin-bottom: 6px;
+}
+.cuckoo-output .author { font-size: 11px; color: var(--dim); margin-bottom: 8px; }
+.cuckoo-output .tip {
+  padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 12px; color: var(--text); line-height: 1.5;
+}
+
+/* ===== 悄悄话 ===== */
+.mood-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mood-tag {
+  padding: 4px 10px; border-radius: 20px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--dim); font-size: 11px; cursor: pointer; transition: all 0.3s;
+}
+.mood-tag.selected {
+  background: rgba(79,195,247,0.15);
+  border-color: var(--accent); color: var(--accent);
+}
+.mood-tag:hover { transform: scale(1.05); }
+.whisper-textarea {
+  width: 100%; min-height: 90px; padding: 12px;
+  border-radius: 12px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text); font-size: 13px; resize: vertical;
+  font-family: inherit; line-height: 1.6; transition: border-color 0.3s;
+}
+.whisper-textarea:focus { outline: none; border-color: rgba(79,195,247,0.4); }
+.whisper-textarea::placeholder { color: var(--dim); }
+.whisper-actions { display: flex; gap: 8px; margin-top: 8px; }
+.btn-primary {
+  flex: 1; padding: 9px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #0a1628; font-size: 12px; font-weight: 600;
+  border: none; cursor: pointer; transition: all 0.3s;
+}
+.btn-primary:hover { transform: scale(1.02); }
+.btn-ghost {
+  padding: 9px 14px; border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--dim); font-size: 12px; cursor: pointer;
+  transition: all 0.3s;
+}
+.btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+.whisper-list { margin-top: 12px; }
+.whisper-item {
+  padding: 10px 12px; border-radius: 12px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  margin-bottom: 6px; position: relative;
+  animation: fadeIn 0.3s ease;
+}
+.whisper-item .time { font-size: 10px; color: var(--dim); margin-bottom: 5px; }
+.whisper-item .text { font-size: 12px; line-height: 1.5; color: var(--text); }
+.whisper-item .del-btn {
+  position: absolute; top: 6px; right: 8px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: rgba(255,82,82,0.1); border: none; color: #ff5252;
+  font-size: 11px; cursor: pointer; opacity: 0;
+  transition: opacity 0.3s;
+  display: flex; align-items: center; justify-content: center;
+}
+.whisper-item:hover .del-btn { opacity: 1; }
+.whisper-empty { text-align: center; padding: 20px; color: var(--dim); font-size: 12px; }
+
+/* ===== 灵感库 ===== */
+.idea-stats {
+  display: flex; justify-content: space-around;
+  padding: 10px; border-radius: 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.idea-stat { text-align: center; }
+.idea-stat .num {
+  font-size: 20px; font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), #ffca28);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.idea-stat .label { font-size: 9px; color: var(--dim); margin-top: 2px; }
+.idea-input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.idea-input {
+  flex: 1; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text); font-size: 12px;
+  transition: border-color 0.3s;
+}
+.idea-input:focus { outline: none; border-color: rgba(255,213,79,0.4); }
+.idea-input::placeholder { color: var(--dim); }
+.idea-cat-select {
+  padding: 10px 8px; border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text); font-size: 12px; cursor: pointer;
+}
+.idea-cat-select option { background: #1a1f2e; }
+.idea-add-btn {
+  padding: 10px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold), #ffca28);
+  border: none; color: #1a1a2e;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all 0.3s;
+}
+.idea-add-btn:hover { transform: scale(1.05); }
+.category-tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.cat-tab {
+  padding: 3px 10px; border-radius: 20px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--dim); font-size: 10px; cursor: pointer; transition: all 0.3s;
+}
+.cat-tab.active {
+  background: rgba(255,213,79,0.1);
+  border-color: rgba(255,213,79,0.3);
+  color: var(--gold);
+}
+.cat-tab:hover { color: var(--text); }
+.idea-list { margin-top: 10px; }
+.idea-item {
+  padding: 10px 12px; border-radius: 12px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  margin-bottom: 6px; animation: fadeIn 0.3s ease;
+}
+.idea-item .idea-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.idea-item .idea-cat { font-size: 9px; padding: 2px 7px; border-radius: 10px; background: rgba(255,213,79,0.1); color: var(--gold); }
+.idea-item .idea-date { font-size: 9px; color: var(--dim); }
+.idea-item .idea-del {
+  margin-left: auto; width: 16px; height: 16px; border-radius: 50%;
+  background: rgba(255,82,82,0.1); border: none; color: #ff5252;
+  font-size: 10px; cursor: pointer; opacity: 0;
+  transition: opacity 0.3s;
+  display: flex; align-items: center; justify-content: center;
+}
+.idea-item:hover .idea-del { opacity: 1; }
+.idea-item .idea-text { font-size: 12px; color: var(--text); line-height: 1.4; }
+.idea-empty { text-align: center; padding: 20px; color: var(--dim); font-size: 12px; }
+
+/* 底部导航 */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(6, 11, 20, 0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; justify-content: space-around;
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-decoration: none; padding: 5px 12px; border-radius: 12px;
+  transition: all 0.3s; min-width: 52px;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.06); }
+.nav-icon { font-size: 20px; }
+.nav-label { font-size: 9px; color: var(--dim); font-weight: 500; }
+.nav-btn.active .nav-label { color: var(--accent); }
+
+/* 响应式 */
+@media (max-width: 1100px) { .grid-3 { grid-template-columns: 1fr 1fr } }
+@media (max-width: 800px) { .grid-3 { grid-template-columns: 1fr } .grid-2 { grid-template-columns: 1fr } .stats-row { grid-template-columns: repeat(3, 1fr) } .state-grid { grid-template-columns: repeat(4, 1fr) } }
+@media (max-width: 500px) { .stats-row { grid-template-columns: repeat(2, 1fr) } .state-grid { grid-template-columns: repeat(4, 1fr) } .excuse-grid { grid-template-columns: 1fr 1fr } }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- 顶栏 -->
+<div class="topbar">
+  <a href="#" onclick="goHome();return false;" class="topbar-back">← 主页</a>
+  <div class="topbar-title">🎮 摸鱼舱</div>
+  <div class="topbar-right"></div>
+</div>
+
+<div class="main">
+
+  <!-- ===== 摸鱼主面板 ===== -->
+  <div class="panel active" id="panel-moyu">
+
+    <!-- 统计行 -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="num" id="statFish">0</div>
+        <div class="label">摸鱼次数</div>
+        <div class="sub">今天</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statTime">0</div>
+        <div class="label">摸鱼时长</div>
+        <div class="sub">分钟</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statWheel">0</div>
+        <div class="label">转盘次数</div>
+        <div class="sub">总计</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statIdea">0</div>
+        <div class="label">灵感记录</div>
+        <div class="sub">灵感舱</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statWhisper">0</div>
+        <div class="label">悄悄话</div>
+        <div class="sub">条</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="statStretch">0</div>
+        <div class="label">舒展动作</div>
+        <div class="sub">完成</div>
+      </div>
+    </div>
+
+    <!-- 三栏：计时器 | 转盘+借口 | 精神状态+布谷鸟 -->
+    <div class="grid-3" style="margin-bottom:14px">
+
+      <!-- 左：摸鱼计时器 -->
+      <div class="card">
+        <div class="card-title"><span class="icon">⏱️</span> 摸鱼计时器</div>
+        <div class="timer-display">
+          <div class="timer-time" id="timerDisplay">00:00</div>
+          <div class="timer-status" id="timerStatus">点击开始计时</div>
+        </div>
+        <div class="timer-btns">
+          <button class="timer-btn timer-start" id="timerStartBtn" onclick="toggleTimer()">▶ 开始</button>
+          <button class="timer-btn timer-stop" onclick="resetTimer()">↺ 重置</button>
+        </div>
+        <div class="timer-presets">
+          <button class="preset-btn" onclick="setTimer(5)">5分钟</button>
+          <button class="preset-btn" onclick="setTimer(10)">10分钟</button>
+          <button class="preset-btn" onclick="setTimer(15)">15分钟</button>
+          <button class="preset-btn" onclick="setTimer(20)">20分钟</button>
+          <button class="preset-btn" onclick="setTimer(30)">30分钟</button>
+        </div>
+        <div class="timer-log">
+          <div class="timer-log-title">📋 今日记录</div>
+          <div class="timer-log-list" id="timerLogList"></div>
+        </div>
+      </div>
+
+      <!-- 中：转盘 + 借口 -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title"><span class="icon">🎰</span> 摸鱼转盘</div>
+          <div class="wheel-container">
+            <div class="wheel-wrapper">
+              <div class="wheel-pointer"></div>
+              <canvas id="wheelCanvas" class="wheel-canvas" width="280" height="280"></canvas>
+              <div class="wheel-center" id="wheelCenter">转</div>
+            </div>
+            <button class="wheel-btn" id="spinBtn" onclick="spinWheel()">🎯 旋转转盘</button>
+            <div class="wheel-result" id="wheelResult" style="display:none"></div>
+          </div>
+          <p style="font-size:10px;color:var(--dim);text-align:center;margin-top:6px">✨ 每天转出不同结果</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🎭</span> 借口生成器</div>
+          <div class="excuse-grid" id="excuseGrid"></div>
+          <div class="excuse-output" id="excuseOutput">👆 点上方按钮获取摸鱼话术</div>
+        </div>
+      </div>
+
+      <!-- 右：精神状态 + 布谷鸟 -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div class="card-title"><span class="icon">🧠</span> 精神状态</div>
+          <div class="state-grid" id="stateGrid"></div>
+          <div class="state-result" id="stateResult" style="display:none"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🐦</span> 布谷鸟 · 今日诗</div>
+          <div class="cuckoo-time" id="cuckooTime">--:--</div>
+          <div class="cuckoo-date" id="cuckooDate"></div>
+          <button class="cuckoo-btn" onclick="cuckooClick()">
+            🌸 点我获取今日诗
+          </button>
+          <div class="cuckoo-output" id="cuckooOutput" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 悄悄话面板（从灵感库独立出来） ===== -->
+  <div class="panel" id="panel-idea">
+    <div class="grid-2">
+      <!-- 悄悄话 -->
+      <div class="card">
+        <div class="card-title"><span class="icon">🌙</span> 悄悄话</div>
+        <div class="mood-tags" id="moodTags"></div>
+        <textarea class="whisper-textarea" id="whisperInput" placeholder="想说点什么... 这里只有你自己能看到 💭"></textarea>
+        <div class="whisper-actions">
+          <button class="btn-primary" onclick="addWhisper()">💾 存档</button>
+          <button class="btn-ghost" onclick="clearWhisper()">清空</button>
+        </div>
+        <div class="whisper-list" id="whisperList"></div>
+      </div>
+
+      <div class="card" style="display:flex;align-items:center;justify-content:center;min-height:200px">
+        <div style="text-align:center;color:var(--dim)">
+          <div style="font-size:32px;margin-bottom:10px">💡</div>
+          <div style="font-size:14px;font-weight:600;margin-bottom:6px">灵感库已独立</div>
+          <div style="font-size:12px">点击顶部导航 <span style="color:var(--accent)">💡 灵感</span> 进入灵感舱</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ 粒子背景 ============
+(function(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function create(){
+    particles = [];
+    const count = Math.floor(window.innerWidth * window.innerHeight / 18000);
+    for(let i=0;i<count;i++){
+      particles.push({
+        x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+        r: Math.random()*1.5+0.5,
+        vx: (Math.random()-0.5)*0.3, vy: (Math.random()-0.5)*0.3,
+        alpha: Math.random()*0.4+0.15,
+        color: ['#4fc3f7','#ffd54f','#b388ff','#f48fb1'][Math.floor(Math.random()*4)]
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.color; ctx.globalAlpha=p.alpha; ctx.fill();
+      ctx.globalAlpha=1;
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>canvas.width) p.vx*=-1;
+      if(p.y<0||p.y>canvas.height) p.vy*=-1;
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); create(); draw();
+  window.addEventListener('resize',()=>{resize();create();});
+})();
+
+// ============ 主面板切换 ============
+function switchMainTab(tab){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  document.getElementById('tabBtnMoyu').className = 'tab-btn-sm' + (tab==='moyu'?' active':'');
+  document.getElementById('tabBtnIdea').className = 'tab-btn-sm' + (tab==='idea'?' active':'');
+  updateStats();
+}
+
+// ============ 统计数据 ============
+function updateStats(){
+  const wheelCount = parseInt(localStorage.getItem('cockpit_wheel_count')||'0');
+  const ideas = JSON.parse(localStorage.getItem('cockpit_ideas')||'[]');
+  const whispers = JSON.parse(localStorage.getItem('cockpit_whispers')||'[]');
+  const stretchData = JSON.parse(localStorage.getItem('cockpit_stretch')||'{"done":[]}');
+  const timerLog = JSON.parse(localStorage.getItem('cockpit_timer_log')||'[]');
+  const today = new Date().toDateString();
+  const todayTimers = timerLog.filter(t=>t.date===today);
+  const todayFish = todayTimers.length;
+  const todayMinutes = todayTimers.reduce((s,t)=>s+t.minutes,0);
+  document.getElementById('statFish').textContent = todayFish;
+  document.getElementById('statTime').textContent = todayMinutes;
+  document.getElementById('statWheel').textContent = wheelCount;
+  document.getElementById('statIdea').textContent = ideas.length;
+  document.getElementById('statWhisper').textContent = whispers.length;
+  document.getElementById('statStretch').textContent = stretchData.done.length;
+}
+updateStats();
+
+// ============ 摸鱼计时器 ============
+let timerRunning = false;
+let timerSeconds = 0;
+let timerInterval = null;
+let timerStartTime = null;
+
+function toggleTimer(){
+  if(timerRunning){
+    // 停止
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timerStartBtn').textContent = '▶ 开始';
+    document.getElementById('timerStatus').textContent = '已暂停';
+    document.getElementById('timerStatus').className = 'timer-status';
+    // 记录
+    if(timerSeconds >= 60){
+      const log = JSON.parse(localStorage.getItem('cockpit_timer_log')||'[]');
+      log.push({minutes: Math.floor(timerSeconds/60), date: new Date().toDateString()});
+      localStorage.setItem('cockpit_timer_log', JSON.stringify(log.slice(-20)));
+      renderTimerLog();
+    }
+  } else {
+    // 开始
+    timerRunning = true;
+    timerStartTime = Date.now() - timerSeconds * 1000;
+    timerInterval = setInterval(()=>{
+      timerSeconds = Math.floor((Date.now() - timerStartTime) / 1000);
+      updateTimerDisplay();
+    }, 1000);
+    document.getElementById('timerStartBtn').textContent = '⏸ 暂停';
+    document.getElementById('timerStatus').innerHTML = '<span class="dot"></span>摸鱼中...';
+    document.getElementById('timerStatus').className = 'timer-status running';
+  }
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = 0;
+  updateTimerDisplay();
+  document.getElementById('timerStartBtn').textContent = '▶ 开始';
+  document.getElementById('timerStatus').textContent = '点击开始计时';
+  document.getElementById('timerStatus').className = 'timer-status';
+}
+
+function updateTimerDisplay(){
+  const m = Math.floor(timerSeconds/60).toString().padStart(2,'0');
+  const s = (timerSeconds%60).toString().padStart(2,'0');
+  document.getElementById('timerDisplay').textContent = m+':'+s;
+}
+
+function setTimer(minutes){
+  resetTimer();
+  timerSeconds = minutes * 60;
+  updateTimerDisplay();
+}
+
+function renderTimerLog(){
+  const log = JSON.parse(localStorage.getItem('cockpit_timer_log')||'[]');
+  const today = new Date().toDateString();
+  const todayLog = log.filter(l=>l.date===today).slice(-5).reverse();
+  const list = document.getElementById('timerLogList');
+  if(todayLog.length===0){
+    list.innerHTML = '<div style="font-size:10px;color:var(--dim);text-align:center;padding:4px">今天还没有记录~</div>';
+    return;
+  }
+  list.innerHTML = todayLog.map(l=>
+    `<div class="timer-log-item">
+      <span class="tag">🕐 ${l.minutes}分钟</span>
+      <span class="time">${l.date}</span>
+    </div>`
+  ).join('');
+}
+renderTimerLog();
+
+// ============ 精神状态 ============
+const STATES = [
+  {emoji:'😄', label:'超有精神', desc:'状态满分！今天效率肯定爆棚 💪', tip:'继续保持，注意休息'},
+  {emoji:'😊', label:'精神不错', desc:'心情愉快，工作学习效率高 ✨', tip:'适合处理有挑战的任务'},
+  {emoji:'😐', label:'有点困', desc:'需要补充能量或小憩一下 😪', tip:'起来活动活动，喝点水'},
+  {emoji:'😫', label:'很疲惫', desc:'身体在抗议了，别硬撑 😔', tip:'建议休息片刻，深呼吸放松'},
+  {emoji:'😤', label:'烦躁焦虑', desc:'心情需要调节，别被情绪控制 😤', tip:'深呼吸，去户外走走'},
+  {emoji:'🤩', label:'超级兴奋', desc:'精力旺盛创造力爆棚 🎉', tip:'趁热打铁搞创作！'},
+  {emoji:'😴', label:'昏昏欲睡', desc:'咖啡时间到了 ☕', tip:'喝杯咖啡或茶，休息10分钟'},
+  {emoji:'🤔', label:'走神发呆', desc:'脑子在放空，灵感可能就在下一秒 💭', tip:'允许自己发呆几分钟'},
+];
+let selectedState = null;
+
+function renderStates(){
+  const grid = document.getElementById('stateGrid');
+  grid.innerHTML = STATES.map(s=>
+    `<button class="state-btn${selectedState===s?' selected':''}" onclick="selectState('${s.emoji}')">
+      <span class="emoji">${s.emoji}</span>
+      ${s.label}
+    </button>`
+  ).join('');
+}
+function selectState(emoji){
+  selectedState = selectedState===emoji ? null : emoji;
+  renderStates();
+  const result = document.getElementById('stateResult');
+  if(selectedState){
+    const s = STATES.find(x=>x.emoji===emoji);
+    result.innerHTML = `<strong>${s.emoji} ${s.label}</strong><br>${s.desc}<div class="tip">💡 ${s.tip}</div>`;
+    result.style.display = 'block';
+  } else {
+    result.style.display = 'none';
+  }
+}
+renderStates();
+
+// ============ 摸鱼转盘 ============
+const WHEEL_ITEMS = [
+  { label:'刷会手机📱', color:'#4fc3f7' },
+  { label:'伸个懒腰🧘', color:'#80cbc4' },
+  { label:'喝水续命💧', color:'#81d4fa' },
+  { label:'望向窗外🌿', color:'#a5d6a7' },
+  { label:'上个厕所🚽', color:'#ce93d8' },
+  { label:'找人聊天💬', color:'#ffab91' },
+  { label:'发会呆🤯', color:'#b39ddb' },
+  { label:'查收简历📋', color:'#ffe082' },
+  { label:'泡杯枸杞☕', color:'#ef9a9a' },
+  { label:'翻相册📷', color:'#f8bbd0' },
+  { label:'听首歌🎵', color:'#80deea' },
+  { label:'看看窗外☁️', color:'#b0bec5' },
+  { label:'揉揉眼睛👀', color:'#c5e1a5' },
+  { label:'走一圈🚶', color:'#ffcc80' },
+  { label:'整理桌面🧹', color:'#b2dfdb' },
+  { label:'吃点零食🍪', color:'#d1c4e9' },
+];
+let spinning = false;
+let currentRotation = 0;
+
+function drawWheel(){
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 140, cy = 140, r = 130;
+  const slice = (Math.PI * 2) / WHEEL_ITEMS.length;
+  ctx.clearRect(0,0,280,280);
+  WHEEL_ITEMS.forEach((item, i) => {
+    const start = i * slice - Math.PI/2;
+    const end = start + slice;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.closePath();
+    ctx.fillStyle = item.color;
+    ctx.globalAlpha = 0.9;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + slice/2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 3;
+    ctx.fillText(item.label, r-10, 4);
+    ctx.restore();
+  });
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+drawWheel();
+
+function spinWheel(){
+  if(spinning) return;
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  const result = document.getElementById('wheelResult');
+  result.style.display = 'none';
+  // 随机选择结果
+  const slice = 360 / WHEEL_ITEMS.length;
+  const randomIdx = Math.floor(Math.random() * WHEEL_ITEMS.length);
+  // 计算目标角度：让指针对准选中项
+  const itemAngle = randomIdx * slice + slice/2;
+  const targetAngle = 1800 + (360 - itemAngle);
+  currentRotation += targetAngle;
+  const canvas = document.getElementById('wheelCanvas');
+  canvas.style.transform = `rotate(${currentRotation}deg)`;
+  setTimeout(()=>{
+    spinning = false;
+    document.getElementById('spinBtn').disabled = false;
+    result.textContent = '🎉 ' + WHEEL_ITEMS[randomIdx].label;
+    result.style.display = 'block';
+    const cnt = parseInt(localStorage.getItem('cockpit_wheel_count')||'0');
+    localStorage.setItem('cockpit_wheel_count', cnt+1);
+    updateStats();
+  }, 4100);
+}
+
+function hashCode(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++) h = Math.imul(31, h) + str.charCodeAt(i) | 0;
+  return h;
+}
+
+// ============ 借口生成器 ============
+const EXCUSES = {
+  '去茶水间':['去倒杯水润润嗓子，待会开会需要好声音~','去泡杯枸杞茶，养生要紧 ☕','去洗个杯子，换个心情'],
+  '接电话':['外卖到了？不对我好像没点...去看看','猎头电话？大公司机会？必须接！','快递到了，工位太乱出去躲躲'],
+  '上洗手间':['早上咖啡喝多了，你懂的 🙊','人有三急，马上回来','换个环境换个思路'],
+  '找人沟通':['跨部门协作，流程需要','了解一下最新动态，信息同步','请教个问题，很快的'],
+  '接水上厕所':['水喝完了去打点水，顺便活动一下 💧','去wc洗个手清醒一下','走走动动，效率更高'],
+  '看一下手机':['看下有没有重要消息，不是刷手机 🙈','回个紧急微信，很快的','手机震动了一下，看一眼'],
+  '去打印':['打印个文件，马上回来 📄','复印资料，公事公办','去拿个快递/打印件'],
+  '站起来走走':['坐太久了，去找同事当面沟通一下 👀','拿文件夹走动一下','活动颈椎，站着办公一会'],
+  '趴桌子休息':['昨晚没睡好，趴五分钟恢复精力 😴','头有点晕，休息一下下','闭眼休息1分钟'],
+};
+const EXCUSE_KEYS = Object.keys(EXCUSES);
+
+function renderExcuses(){
+  const grid = document.getElementById('excuseGrid');
+  grid.innerHTML = EXCUSE_KEYS.map(k =>
+    `<button class="excuse-btn" onclick="useExcuse('${k}')">${k}</button>`
+  ).join('');
+}
+function useExcuse(key){
+  const list = EXCUSES[key];
+  const today = new Date().toDateString();
+  const idx = Math.abs(hashCode(today + key + 'v2')) % list.length;
+  document.getElementById('excuseOutput').textContent = '💬 ' + list[idx];
+}
+renderExcuses();
+
+// ============ 布谷鸟 ============
+function updateCuckooTime(){
+  const now = new Date();
+  document.getElementById('cuckooTime').textContent =
+    now.getHours().toString().padStart(2,'0') + ':' +
+    now.getMinutes().toString().padStart(2,'0');
+  const month = now.getMonth();
+  const seasons = ['隆冬时节','寒冬腊月','冬末春初','早春时节','春意盎然','春末夏初','初夏时节','盛夏时节','夏末秋初','秋高气爽','深秋时节','初冬时节'];
+  const dateStr = `${now.getMonth()+1}月${now.getDate()}日 ${['日','一','二','三','四','五','六'][now.getDay()]} · ${seasons[month]}`;
+  document.getElementById('cuckooDate').textContent = dateStr;
+}
+updateCuckooTime();
+setInterval(updateCuckooTime, 1000);
+
+const POEMS = [
+  {poem:'清明时节雨纷纷',author:'杜牧《清明》',tip:'雨声潺潺，适合静心思考'},
+  {poem:'人间四月芳菲尽',author:'白居易《大林寺桃花》',tip:'最美人间四月天，不负春光不负卿'},
+  {poem:'随风潜入夜，润物细无声',author:'杜甫《春夜喜雨》',tip:'默默努力，终会被看见'},
+  {poem:'等闲识得东风面',author:'朱熹《春日》',tip:'轻松自在，好运自然来'},
+  {poem:'两岸猿声啼不住',author:'李白《早发白帝城》',tip:'任他喧嚣，你只管向前'},
+  {poem:'采菊东篱下，悠然见南山',author:'陶渊明《饮酒》',tip:'给自己一点慢下来的空间'},
+  {poem:'行到水穷处，坐看云起时',author:'王维《终南别业》',tip:'走到尽头就休息一下吧'},
+  {poem:'春风得意马蹄疾',author:'孟郊《登科后》',tip:'保持这份好心情，事事顺利！'},
+  {poem:'大漠孤烟直，长河落日圆',author:'王维《使至塞上》',tip:'开阔视野，心境也会不一样'},
+  {poem:'稻花香里说丰年',author:'辛弃疾《西江月》',tip:'努力终有收获，期待好结果'},
+  {poem:'停车坐爱枫林晚',author:'杜牧《山行》',tip:'慢下来欣赏身边的美好'},
+  {poem:'只在此山中，云深不知处',author:'贾岛《寻隐者不遇》',tip:'探索未知，保持好奇心'},
+  {poem:'问渠那得清如许',author:'朱熹《观书有感》',tip:'源头活水，不断学习新知识'},
+  {poem:'不识庐山真面目',author:'苏轼《题西林壁》',tip:'换个角度看问题，会有新发现'},
+  {poem:'明月松间照，清泉石上流',author:'王维《山居秋暝》',tip:'静谧中的美好，忙碌中的宁静'},
+  {poem:'海内存知己，天涯若比邻',author:'王勃《送杜少府之任蜀州》',tip:'朋友是宝贵的财富'},
+  {poem:'千山鸟飞绝，万径人踪灭',author:'柳宗元《江雪》',tip:'宁静致远，独处也是一种力量'},
+  {poem:'山重水复疑无路',author:'陆游《游山西村》',tip:'困境中别放弃，转机就在前方'},
+  {poem:'落霞与孤鹜齐飞',author:'王勃《滕王阁序》',tip:'欣赏此刻的美景'},
+  {poem:'欲把西湖比西子，淡妆浓抹总相宜',author:'苏轼《饮湖上初晴后雨》',tip:'每种状态都有其独特之美'},
+];
+function cuckooClick(){
+  const today = new Date().toDateString();
+  const idx = Math.abs(hashCode(today + 'cuckoo_v2')) % POEMS.length;
+  const p = POEMS[idx];
+  const out = document.getElementById('cuckooOutput');
+  out.innerHTML = `<div class="poem">「${p.poem}」</div><div class="author">— ${p.author}</div><div class="tip">🌿 ${p.tip}</div>`;
+  out.style.display = 'block';
+}
+
+// ============ 悄悄话 ============
+const MOODS = ['😄 开心','😊 平静','😤 有点气','😢 难过','🤔 困惑','😴 困了','🤩 兴奋','😐 一般','😔 低落','🤪 嗨'];
+let selectedMood = null;
+
+function renderMoods(){
+  const el = document.getElementById('moodTags');
+  el.innerHTML = MOODS.map(m =>
+    `<span class="mood-tag${selectedMood===m?' selected':''}" onclick="selectMood('${m}')">${m}</span>`
+  ).join('');
+}
+function selectMood(m){ selectedMood = selectedMood===m?null:m; renderMoods(); }
+renderMoods();
+
+function loadWhispers(){
+  const data = JSON.parse(localStorage.getItem('cockpit_whispers')||'[]');
+  const list = document.getElementById('whisperList');
+  if(data.length===0){
+    list.innerHTML = '<div class="whisper-empty">还没有悄悄话，写点什么吧~</div>';
+    return;
+  }
+  list.innerHTML = data.slice().reverse().map((w,i) =>
+    `<div class="whisper-item">
+      <div class="time">${w.mood||''} ${w.date}</div>
+      <div class="text">${escapeHtml(w.text)}</div>
+      <button class="del-btn" onclick="delWhisper(${data.length-1-i})">×</button>
+    </div>`
+  ).join('');
+}
+function addWhisper(){
+  const input = document.getElementById('whisperInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const data = JSON.parse(localStorage.getItem('cockpit_whispers')||'[]');
+  const now = new Date();
+  data.push({
+    text, mood: selectedMood,
+    date: `${now.getMonth()+1}/${now.getDate()} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`
+  });
+  localStorage.setItem('cockpit_whispers', JSON.stringify(data));
+  input.value=''; selectedMood=null; renderMoods(); loadWhispers(); updateStats();
+}
+function clearWhisper(){ document.getElementById('whisperInput').value=''; }
+function delWhisper(idx){
+  const data = JSON.parse(localStorage.getItem('cockpit_whispers')||'[]');
+  data.splice(data.length-1-idx,1);
+  localStorage.setItem('cockpit_whispers', JSON.stringify(data));
+  loadWhispers(); updateStats();
+}
+loadWhispers();
+
+// ============ 灵感库已移至独立灵感舱 ============
+// 灵感功能已迁移到 inspire.html，此处仅保留读取接口供统计展示
+
+function escapeHtml(str){
+  return str.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ============ 刷新统计数据 ============
+setInterval(updateStats, 5000);
+
+// ─── 父窗口导航 ───
+function parentNav(page) {
+  try { parent.navigate(page); } catch(e) { window.location.href = page + '.html'; }
+}
+function goHome() { parentNav('hub'); }
+try { parent.postMessage({type:'cockpit-loaded',page:'moyu'},'*'); } catch(e) {}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习舱 · 驾驶舱</title>
+<style>
+:root {
+  --bg: #06121e;
+  --card: #0d2235;
+  --card-hover: #112840;
+  --border: rgba(0, 180, 216, 0.12);
+  --text: #cde4f0;
+  --dim: #5a8ba8;
+  --accent: #00b4d8;
+  --accent2: #48cae4;
+  --gold: #c9a84c;
+  --pink: #e87ba7;
+  --green: #52c9a4;
+  --purple: #8b7ec9;
+  --orange: #f4a261;
+  --font: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; overflow-x: hidden; }
+
+/* topbar */
+.topbar { height: 52px !important; padding: 0 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); background: rgba(6,18,30,0.95); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar-title { font-size: 18px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.topbar-sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+.progress-badge { padding: 4px 12px; border-radius: 12px; background: rgba(82,201,164,0.15); color: var(--green); font-size: 12px; font-weight: 600; }
+.topbar-back { font-size: 13px; color: var(--dim); text-decoration: none; padding: 5px 14px; border-radius: 10px; border: 1px solid rgba(0,180,216,0.15); transition: all 0.3s; flex-shrink: 0; }
+.topbar-back:hover { color: var(--text); background: rgba(0,180,216,0.1); border-color: rgba(0,180,216,0.35); }
+
+/* main */
+.main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+
+/* stats row */
+.stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.stat-num { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, var(--accent), #80e8f5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-label { font-size: 12px; color: var(--dim); letter-spacing: 0.5px; }
+.stat-sub { font-size: 12px; color: var(--dim); }
+.stat-num.gold { background: linear-gradient(135deg, var(--gold), #f7d07a); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-num.pink { background: linear-gradient(135deg, var(--pink), #f4a8c4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-num.green { background: linear-gradient(135deg, var(--green), #7ee8c8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-num.purple { background: linear-gradient(135deg, var(--purple), #b8a8e8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-num.orange { background: linear-gradient(135deg, var(--orange), #f7c59f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+/* tabs - scrollable */
+.tabs-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 8px; }
+.tabs-wrap::-webkit-scrollbar { height: 0; }
+.tabs { display: flex; gap: 4px; background: var(--card); border-radius: 12px; padding: 4px; flex-shrink: 0; }
+.tab-btn { padding: 8px 16px; border-radius: 9px; border: none; background: transparent; color: var(--dim); font-size: 12px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tab-btn.active { background: var(--card-hover); color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+.tab-btn .tab-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+.tab-btn.active .tab-dot { opacity: 1; }
+
+/* search */
+.search-wrap { position: relative; margin-bottom: 14px; }
+.search-input { width: 100%; padding: 11px 16px 11px 42px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 13px; outline: none; transition: border-color 0.3s; }
+.search-input:focus { border-color: rgba(0,180,216,0.4); }
+.search-input::placeholder { color: var(--dim); }
+.search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; }
+.search-count { font-size: 12px; color: var(--dim); margin-bottom: 12px; }
+.search-count span { color: var(--accent); font-weight: 600; }
+
+/* search bar */
+.search-highlight-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 12px; background: rgba(0,180,216,0.08); border: 1px solid rgba(0,180,216,0.15); border-radius: 10px; font-size: 12px; color: var(--dim); }
+.search-highlight-bar .keyword { color: var(--accent); font-weight: 600; }
+.search-highlight-bar .close-btn { margin-left: auto; background: none; border: none; color: var(--dim); cursor: pointer; font-size: 14px; }
+
+/* Q&A cards */
+.qa-list { display: flex; flex-direction: column; gap: 10px; }
+.qa-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; transition: all 0.3s; }
+.qa-card:hover { border-color: rgba(0,180,216,0.25); }
+.qa-card.hidden { display: none; }
+.qa-q { padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; line-height: 1.5; gap: 12px; }
+.qa-q .icon { font-size: 16px; flex-shrink: 0; margin-right: 4px; }
+.qa-q .q-text { flex: 1; }
+.qa-q .tag { font-size: 12px; padding: 2px 8px; border-radius: 8px; background: rgba(0,180,216,0.12); color: var(--accent); flex-shrink: 0; font-weight: 500; }
+.qa-q .arrow { font-size: 12px; color: var(--dim); flex-shrink: 0; transition: transform 0.3s; }
+.qa-card.open .qa-q .arrow { transform: rotate(180deg); }
+.qa-a { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; font-size: 12.5px; line-height: 1.75; color: var(--dim); border-top: 1px solid transparent; }
+.qa-card.open .qa-a { max-height: 600px; border-top-color: var(--border); }
+.qa-a-inner { padding: 14px 18px 16px; }
+.qa-a-inner strong { color: var(--text); }
+.qa-a-inner em { color: var(--gold); font-style: normal; }
+mark { background: rgba(0,180,216,0.2); color: var(--accent); border-radius: 3px; padding: 0 2px; }
+
+/* skill/roadmap/book/kit/other grids */
+.skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.skill-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; transition: all 0.3s; cursor: default; }
+.skill-card:hover { border-color: rgba(0,180,216,0.3); background: var(--card-hover); transform: translateY(-2px); }
+.skill-card-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.skill-emoji { font-size: 22px; flex-shrink: 0; }
+.skill-card-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.skill-card-sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+.skill-tag { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 7px; margin-bottom: 7px; font-weight: 600; }
+.skill-tag-blue { background: rgba(0,180,216,0.15); color: var(--accent); }
+.skill-tag-gold { background: rgba(201,168,76,0.15); color: var(--gold); }
+.skill-tag-pink { background: rgba(232,123,167,0.15); color: var(--pink); }
+.skill-tag-green { background: rgba(82,201,164,0.15); color: var(--green); }
+.skill-tag-purple { background: rgba(139,126,201,0.15); color: var(--purple); }
+.skill-tag-orange { background: rgba(244,162,97,0.15); color: var(--orange); }
+.skill-desc { font-size: 12px; color: var(--dim); line-height: 1.6; margin-bottom: 10px; }
+.skill-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.lang-cta-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 12px; padding: 8px 16px; border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent), #1a6b5a);
+  color: #fff; font-size: 12px; font-weight: 600;
+  text-decoration: none; transition: all 0.3s;
+  box-shadow: 0 2px 10px rgba(82,201,167,0.2);
+}
+.lang-cta-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(82,201,167,0.3); }
+.skill-list li { font-size: 12px; color: var(--dim); padding-left: 12px; position: relative; }
+.skill-list li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 12px; top: 2px; }
+
+/* book cards */
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.book-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; transition: all 0.3s; }
+.book-card:hover { border-color: rgba(0,180,216,0.3); background: var(--card-hover); }
+.book-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.book-author { font-size: 12px; color: var(--dim); margin-bottom: 8px; }
+.book-excerpt { font-size: 12px; color: var(--dim); line-height: 1.65; font-style: italic; border-left: 2px solid var(--gold); padding-left: 10px; margin-bottom: 8px; }
+.book-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+
+/* roadmap */
+.roadmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.roadmap-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; transition: all 0.3s; }
+.roadmap-card:hover { border-color: rgba(0,180,216,0.3); background: var(--card-hover); }
+.roadmap-card-num { font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: 1px; margin-bottom: 5px; }
+.roadmap-card-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.roadmap-card-desc { font-size: 12px; color: var(--dim); line-height: 1.6; margin-bottom: 10px; }
+.roadmap-steps { display: flex; flex-direction: column; gap: 4px; }
+.roadmap-step { font-size: 12px; color: var(--dim); padding: 4px 10px; background: rgba(0,180,216,0.06); border-radius: 7px; border-left: 2px solid var(--accent); }
+
+/* kit grid */
+.kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.kit-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; transition: all 0.3s; }
+.kit-card:hover { border-color: rgba(0,180,216,0.3); background: var(--card-hover); }
+.kit-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.kit-icon { font-size: 24px; }
+.kit-title { font-size: 13px; font-weight: 700; flex: 1; }
+.kit-badge { font-size: 12px; padding: 2px 7px; border-radius: 6px; background: rgba(201,168,76,0.15); color: var(--gold); margin-left: auto; }
+.kit-badge.done { background: rgba(82,201,164,0.15); color: var(--green); }
+.kit-items { display: flex; flex-direction: column; gap: 5px; }
+.kit-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); padding: 3px 5px; border-radius: 5px; transition: background 0.2s; }
+.kit-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.kit-item input[type="checkbox"] { accent-color: var(--green); width: 13px; height: 13px; flex-shrink: 0; cursor: pointer; }
+.kit-item.done-item { text-decoration: line-through; opacity: 0.5; }
+.kit-sub { font-size: 12px; color: var(--dim); margin-top: 6px; padding-top: 7px; border-top: 1px solid var(--border); }
+
+/* progress */
+.progress-section { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; margin-bottom: 24px; }
+.progress-item { margin-bottom: 16px; }
+.progress-item:last-child { margin-bottom: 0; }
+.progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+.progress-label { font-size: 12px; color: var(--text); font-weight: 600; }
+.progress-pct { font-size: 12px; color: var(--dim); }
+.progress-bar { height: 7px; background: rgba(0,180,216,0.1); border-radius: 4px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #80e8f5); border-radius: 4px; transition: width 1s ease; }
+
+/* section label */
+.section-label { font-size: 12px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 12px; padding-top: 6px; display: flex; align-items: center; gap: 8px; }
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* empty state */
+.empty-state { text-align: center; padding: 48px 20px; color: var(--dim); display: none; }
+.empty-state .emo { font-size: 40px; margin-bottom: 12px; }
+.empty-search { text-align: center; padding: 48px 20px; color: var(--dim); display: none; }
+.empty-search .emo { font-size: 36px; margin-bottom: 10px; }
+
+/* hidden */
+.hidden { display: none !important; }
+
+/* mobile */
+@media (max-width: 600px) {
+  .main { padding: 16px 14px 40px; }
+  .stats-row { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .skill-grid { grid-template-columns: 1fr; }
+  .tabs { width: 100%; overflow-x: auto; }
+  .tab-btn { font-size: 12px; padding: 6px 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <a href="#" onclick="goHome();return false;" class="topbar-back">← 主页</a>
+  <div>
+    <div class="topbar-title">📚 学习舱</div>
+    <div class="topbar-sub">劳动法 · HR技能 · 职场成长 · 自我提升</div>
+  </div>
+  <div class="topbar-right">
+    <div class="progress-badge" id="progressBadge">学习中 0%</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="statQA">16</div>
+      <div class="stat-label">⚖️ 劳动法</div>
+      <div class="stat-sub">速查问答</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num gold" id="statKit">5</div>
+      <div class="stat-label">🧰 实操包</div>
+      <div class="stat-sub">清单/模板</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num pink" id="statSkill">5</div>
+      <div class="stat-label">💼 职场</div>
+      <div class="stat-sub">核心技能</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num green" id="statTool">5</div>
+      <div class="stat-label">💻 工具</div>
+      <div class="stat-sub">效率教程</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num purple" id="statBook">4</div>
+      <div class="stat-label">📖 读书</div>
+      <div class="stat-sub">精华笔记</div>
+    </div>
+  </div>
+
+  <!-- Tabs - Scrollable -->
+  <div class="tabs-wrap">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('qa')">
+        <span class="tab-dot"></span>⚖️ 劳动法
+      </button>
+      <button class="tab-btn" onclick="switchTab('kit')">
+        <span class="tab-dot"></span>🧰 实操包
+      </button>
+      <button class="tab-btn" onclick="switchTab('skill')">
+        <span class="tab-dot"></span>💼 职场技能
+      </button>
+      <button class="tab-btn" onclick="switchTab('tool')">
+        <span class="tab-dot"></span>💻 工具教程
+      </button>
+      <button class="tab-btn" onclick="switchTab('book')">
+        <span class="tab-dot"></span>📖 读书笔记
+      </button>
+      <button class="tab-btn" onclick="switchTab('growth')">
+        <span class="tab-dot"></span>🎯 个人成长
+      </button>
+      <button class="tab-btn" onclick="switchTab('road')">
+        <span class="tab-dot"></span>🛤️ HR路径
+      </button>
+      <button class="tab-btn" onclick="switchTab('lang')">
+        <span class="tab-dot"></span>🗣️ 语言
+      </button>
+      <button class="tab-btn" onclick="switchTab('progress')">
+        <span class="tab-dot"></span>📈 进度
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════ TAB: 劳动法速查 ════════════════ -->
+  <div id="tab-qa">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="qaSearch" placeholder="搜索劳动法问答，例如：年终奖 / 试用期 / 工伤 / 经济补偿..." oninput="filterQA()">
+    </div>
+    <div class="search-highlight-bar hidden" id="searchBar">
+      找到 <span class="keyword" id="searchCountNum">0</span> 条相关内容
+      <button class="close-btn" onclick="clearSearch()">✕ 清除</button>
+    </div>
+    <div class="search-count" id="searchCount">共 <span>16</span> 条劳动法问答</div>
+    <div class="empty-search" id="emptySearch">
+      <div class="emo">🔍</div>
+      <p>没有找到匹配的问答</p>
+      <p style="margin-top:6px;font-size:12px;">试试：工资、社保、合同、离职、年终奖…</p>
+    </div>
+    <div class="qa-list" id="qaList"></div>
+  </div>
+
+  <!-- ════════════════ TAB: HR实操工具包 ════════════════ -->
+  <div id="tab-kit" class="hidden">
+    <div class="section-label">🧰 HR高频实操 · 清单/模板/流程</div>
+    <div class="kit-grid" id="kitGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: 职场技能 ════════════════ -->
+  <div id="tab-skill" class="hidden">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="skillSearch" placeholder="搜索职场技能，例如：沟通 / 时间管理 / 汇报 / 情商..." oninput="filterSkills()">
+    </div>
+    <div class="search-count" id="skillCount">共 <span>5</span> 项职场核心技能</div>
+    <div class="skill-grid" id="skillGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: 工具教程 ════════════════ -->
+  <div id="tab-tool" class="hidden">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="toolSearch" placeholder="搜索工具教程，例如：Excel / PPT / 思维导图 / AI..." oninput="filterTools()">
+    </div>
+    <div class="search-count" id="toolCount">共 <span>5</span> 项效率工具</div>
+    <div class="skill-grid" id="toolGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: 读书笔记 ════════════════ -->
+  <div id="tab-book" class="hidden">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="bookSearch" placeholder="搜索书籍，例如：原子习惯 / 非暴力沟通 / 原则..." oninput="filterBooks()">
+    </div>
+    <div class="search-count" id="bookCount">共 <span>4</span> 本精选好书</div>
+    <div class="book-grid" id="bookGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: 个人成长 ════════════════ -->
+  <div id="tab-growth" class="hidden">
+    <div class="section-label">🎯 个人成长路径</div>
+    <div class="roadmap-grid" id="growthGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: HR成长路径 ════════════════ -->
+  <div id="tab-road" class="hidden">
+    <div class="section-label">🛤️ HR专业成长路径</div>
+    <div class="roadmap-grid" id="roadGrid"></div>
+    <div class="section-label" style="margin-top:24px">📜 推荐考取证书</div>
+    <div class="skill-grid" id="certGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: 语言学习 ════════════════ -->
+  <div id="tab-lang" class="hidden">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="langSearch" placeholder="搜索语言学习，例如：英语 / 日语 / 粤语 / 听力 / 口语..." oninput="filterLangs()">
+    </div>
+    <div class="search-count" id="langCount">共 <span>4</span> 种语言学习路径</div>
+    <div class="skill-grid" id="langGrid"></div>
+  </div>
+
+  <!-- ════════════════ TAB: 学习进度 ════════════════ -->
+  <div id="tab-progress" class="hidden">
+    <div class="section-label">📈 我的学习进度</div>
+    <div class="progress-section" id="progressSection"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// 数据：劳动法16条
+// ═══════════════════════════════════════════════════════════
+const QA_DATA = [
+  { q: '员工离职时，年终奖怎么发？', icon: '💰', tag: '高频', keywords: '年终奖 离职 绩效 工资 奖金',
+    a: '关键看合同约定和公司制度：<br><br><strong>① 有约定</strong>：按约定执行，如制度规定"年底在职员工发放"，则离职员工可能无权主张。<br><br><strong>② 无约定</strong>：年终奖属于工资组成部分，员工有权按实际工作时间比例折算。<br><br><strong>③ 制度未经民主程序</strong>：即使有规定，也可能被法院认定无效，员工可主张。<br><br><em>2026年最新判例：绩效C≠不胜任，不能因此不发年终奖。</em>' },
+  { q: '试用期最长可以约定多久？', icon: '🕐', tag: '必知', keywords: '试用期 期限 合同',
+    a: '<strong>《劳动合同法》第19条：</strong><br><br>· 劳动合同期限3个月～1年 → 试用期≤<strong>1个月</strong><br>· 1年～3年 → 试用期≤<strong>2个月</strong><br>· 3年以上/无固定期限 → 试用期≤<strong>6个月</strong><br><br><strong>注意：</strong>试用期包含在劳动合同期限内，仅能约定一次，不能延长。<strong>超期约定试用 = 要支付双倍工资赔偿。</strong>' },
+  { q: '员工不辞而别，企业怎么处理？', icon: '⚠️', tag: '实操', keywords: '自动离职 旷工 不辞而别 返岗 解除',
+    a: '<strong>不能直接按"自动离职"处理！</strong><br><br>正确流程：<br><strong>①</strong> 发出《返岗通知书》要求3日内返岗<br><strong>②</strong> 仍不返岗 → 书面催告（EMS）要求办理离职手续<br><strong>③</strong> 仍未回应 → 登报公告 → 解除劳动合同<br><strong>④</strong> 结算工资（不得扣发）<br><br><strong>风险提示：</strong>违法解除要赔2N！工资必须足额发放，否则员工可被迫解除并主张经济补偿。' },
+  { q: '员工医疗期怎么计算？', icon: '🏥', tag: '基础', keywords: '医疗期 病假 疾病 治疗',
+    a: '<strong>医疗期 = 企业因员工生病/非工伤停止工作治疗休息的时限</strong><br><br><strong>计算方式（按社会工龄 + 本单位工龄）：</strong><br>· 社会工龄&lt;10年，本单位&lt;5年 → <strong>3个月</strong><br>· 社会工龄&lt;10年，本单位≥5年 → <strong>6个月</strong><br>· 社会工龄≥10年，&lt;15年 → <strong>9个月</strong><br>· 社会工龄≥15年，&lt;20年 → <strong>12个月</strong><br>· 社会工龄≥20年 → <strong>24个月</strong><br><br>医疗期内工资按各地规定支付（一般不低于当地最低工资80%）。' },
+  { q: '工作满10年必须签无固定期限合同吗？', icon: '🔄', tag: '高频', keywords: '无固定期限 合同 续签 10年',
+    a: '<strong>不一定！</strong>签订无固定期限合同的法定条件（满足其一即可）：<br><br><strong>①</strong> 劳动者在该用人单位连续工作满<strong>10年</strong><br><strong>②</strong> 连续订立<strong>两次</strong>固定期限劳动合同，且无特殊情形<br><strong>③</strong> 用人单位自用工之日起满<strong>一年</strong>不与劳动者订立书面合同<br><br><strong>注意：</strong>第②条需要"双方续订"，若劳动者出现严重违规等情形，单位有权不续订。' },
+  { q: '加班工资怎么算才正确？', icon: '💸', tag: '必知', keywords: '加班 加班费 调休 工资 计算',
+    a: '<strong>加班费计算基数 ≠ 基本工资！</strong><br><br><strong>标准：</strong>日工资 = 月工资÷21.75；小时工资 = 月工资÷(21.75×8)<br><br><strong>①</strong> 工作日加班 → <strong>1.5倍</strong>时薪<br><strong>②</strong> 休息日加班 → <strong>2倍</strong>日薪（或补休）<br><strong>③</strong> 法定节假日加班 → <strong>3倍</strong>日薪（<em>不可补休</em>）<br><br><strong>实操注意：</strong>约定加班费按"基本工资"计算可能低于法定标准，员工可追讨差额。' },
+  { q: '经济补偿金 N、N+1、2N 到底怎么算？', icon: '🧮', tag: '高频', keywords: '经济补偿金 N N+1 赔偿金 2N 解除劳动合同',
+    a: '<strong>N</strong> = 每满1年赔1个月工资，不满半年赔0.5个月<br><strong>N+1</strong> = N + 1个月"代通知金"（仅限三种情形：医疗期满、不胜任、客观变化）<br><strong>2N</strong> = 违法解除的<em>赔偿金</em>，双倍N<br><br><strong>常见误区：</strong><br>· 并非解除就要"2N"，只有违法解除才是<br>· 员工主动辞职 = 0N（除非公司有《劳动合同法》第38条情形）<br>· 协商一致解除：单位提 → N；员工提 → 0N<br>· 月工资标准：解除前12个月平均工资（含奖金/补贴），上限当地社平工资3倍' },
+  { q: '三期女职工有什么特殊保护？', icon: '🤰', tag: '重要', keywords: '三期 女职工 产假 孕期 哺乳 怀孕 生育',
+    a: '<strong>孕期、产期、哺乳期（"三期"）是劳动保护红线：</strong><br><br><strong>① 不能降低工资 / 不能单方调岗</strong><br>· 需协商一致，特殊情况需证明"三期"不适合原岗<br><br><strong>② 不能解除劳动合同</strong><br>· 除非员工主动提出或严重违纪（三期本身不是挡箭牌，严重违规仍可解除）<br><br><strong>③ 产假待遇</strong><br>· 国家规定：98天产假 + 各地延长（如广东80天、上海30天）<br>· 生育津贴由社保支付，不足部分由单位补差<br><br><strong>④ 哺乳时间</strong><br>· 每天1小时哺乳假，怀孕7个月以上不安排夜班/加班' },
+  { q: '离职证明可以写"离职原因"吗？', icon: '📄', tag: '易错', keywords: '离职证明 离职原因 开具 背景调查',
+    a: '<strong>不能随便写！写错有法律风险。</strong><br><br><strong>离职证明必须写的内容（《劳动合同法实施条例》第24条）：</strong><br>· 劳动合同期限<br>· 解除/终止日期<br>· 工作岗位<br>· <em>不得记载对劳动者不利的事项</em><br><br><strong>2026年新规：</strong>离职证明不得记载"不胜任工作"、"违纪解除"等可能影响再就业的表述，否则员工可要求重开并索赔损失。<br><br><strong>标准写法：</strong>"因个人原因离职"或"双方协商一致解除劳动合同"' },
+  { q: '员工社保断缴有什么后果？', icon: '🏦', tag: '实操', keywords: '社保 断缴 补缴 五险 养老保险 医保',
+    a: '<strong>断缴30日内可补缴；超期则可能造成不可逆损失：</strong><br><br><strong>① 医疗保险</strong><br>· 断缴次月起医保账户冻结，报销待遇暂停<br>· 续缴后各地等待期不同（3-6个月）<br><br><strong>② 养老保险</strong><br>· 断缴不影响累计年限，但影响养老金金额<br>· 需缴满15年才能领取退休金<br><br><strong>③ 生育保险</strong><br>· 多数地区需连续缴纳12个月才能享受生育津贴<br><br><strong>HR责任：</strong>应缴未缴由用人单位补缴，并承担滞纳金（每日万分之五）。入职30日内必须参保。' },
+  { q: '员工入职没签劳动合同，要赔多少钱？', icon: '📋', tag: '高频', keywords: '未签劳动合同 双倍工资 赔偿 入职',
+    a: '<strong>《劳动合同法》第82条：</strong><br>用人单位自用工之日起<strong>超过一个月不满一年</strong>未与劳动者订立书面劳动合同的，应当向劳动者每月支付<strong>二倍工资</strong>。<br><br><strong>实操要点：</strong><br>· 第1个月内签合同 → 0赔偿<br>· 第2-12个月未签 → 每月支付双倍工资（最多11个月）<br>· <strong>满一年仍未签</strong> → 视为已订立无固定期限劳动合同<br><br><em>时效注意：劳动仲裁时效1年，从入职第13个月起算（各地有差异）。</em>' },
+  { q: '工伤认定的标准是什么？企业要赔多少？', icon: '🩹', tag: '重要', keywords: '工伤 认定 流程 停工留薪 赔偿',
+    a: '<strong>工伤认定三要素：工作时间 + 工作场所 + 工作原因</strong><br>（上下班途中非本人主责的交通事故也算）<br><br><strong>认定流程：</strong><br><strong>①</strong> 事故发生后30日内，单位申请工伤认定<br><strong>②</strong> 单位不申请，员工本人可在1年内申请<br><strong>③</strong> 劳动能力鉴定（评残1-10级）<br><br><strong>2026年新规：</strong>超龄劳动者只要缴纳工伤保险，就能享受工伤待遇；没缴但能证明劳动关系，同样受保护。<br><br><strong>停工留薪期：</strong>原工资福利不变，一般不超过12个月（特殊情况可延长）。' },
+  { q: '劳动仲裁时效是多久？过期了还能维权吗？', icon: '⚖️', tag: '必知', keywords: '劳动仲裁 时效 期限 申请 诉讼',
+    a: '<strong>一般时效：1年</strong>（从当事人知道或应当知道权利被侵害之日起）<br><br><strong>特殊情形时效中断/中止：</strong><br>· 劳动关系存续期间拖欠劳动报酬 → <strong>不受1年限制</strong><br>· 一方向对方主张权利（发函/投诉） → 时效中断，重新起算<br>· 对方当事人同意履行义务 → 时效中断<br><br><strong>2025年最高法司法解释（二）：</strong><br>· 用人单位同意履行的，不得以超过时效抗辩<br>· 员工离职后1年内均可申请<br><br><em>建议：发生争议尽早行动，不要等到时效临界。</em>' },
+  { q: '员工离职没完成工作交接，能扣工资吗？', icon: '🔐', tag: '易错', keywords: '工作交接 扣工资 离职 未完成',
+    a: '<strong>工资不能扣！工作交接≠扣发工资的依据。</strong><br><br><strong>工资必须足额发放的法律依据：</strong><br>· 《工资支付暂行规定》第9条：劳动关系解除/终止时一次性付清<br>· 扣工资必须有明确法律依据（如员工给单位造成直接经济损失）<br><br><strong>正确做法：</strong><br><strong>①</strong> 提前在合同/制度中明确交接内容和流程<br><strong>②</strong> 员工未履行交接义务 → 造成损失的，可要求赔偿<br><strong>③</strong> 但不得以此为由拒绝发放工资<br><br><em>实操建议：离职手续表列明交接清单，双方签字确认，保护双方权益。</em>' },
+  { q: '员工绩效不达标，能直接解除劳动合同吗？', icon: '📊', tag: '重要', keywords: '不胜任工作 调岗 培训 解除 绩效',
+    a: '<strong>不能直接解除！必须走完法定程序：</strong><br><br><strong>《劳动合同法》第40条流程：</strong><br><strong>①</strong> 证明"不胜任工作"（绩效考核标准必须事先告知员工并签字确认）<br><strong>②</strong> 第一次：调岗或培训（选择其一，不能又培训又调岗）<br><strong>③</strong> 再次证明仍不胜任<br><strong>④</strong> 提前30日书面通知或支付1个月工资（=N+1中的"1"）<br><strong>⑤</strong> 支付经济补偿N<br><br><strong>2026年新规：</strong>"绩效C"不等于"不胜任"，必须结合具体可量化指标，不能主观评定。' },
+  { q: '竞业限制怎么签才有效？员工违反要赔多少？', icon: '🔒', tag: '高频', keywords: '竞业限制 违约金 保密 竞业协议 补偿金',
+    a: '<strong>竞业限制有效三要素：</strong><br><strong>①</strong> 适用人员：高级管理人员、高级技术人员、负有保密义务的人员<br><strong>②</strong> 必须支付补偿金（不低于当地最低工资标准，通常为月薪20%-50%）<br><strong>③</strong> 最长不超过2年<br><br><strong>常见误区：</strong><br>· 签竞业限制但不给钱 → 条款无效，员工无需履行<br>· 约定违约金过高 → 法院可酌情调整<br><br><strong>员工违反：</strong>支付违约金+继续履行竞业限制义务（而非不履行）<br><em>建议：只在真正有必要保护商业秘密的岗位上启用，不要滥用。</em>' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：HR实操工具包
+// ═══════════════════════════════════════════════════════════
+const KIT_DATA = [
+  { icon: '👋', title: '新员工入职清单', badgeId: 'kit1', total: 8,
+    items: ['身份证/学历证书复印件', '入职体检报告', '劳动合同签署（2份）', '员工信息登记表', '社保公积金账户开通', '工牌/门禁权限开通', '钉钉/企业微信账号开通', '直属上级引荐/部门介绍'],
+    sub: '📌 入职当天必须完成的8项操作' },
+  { icon: '🚪', title: '员工离职交接清单', badgeId: 'kit2', total: 8,
+    items: ['离职申请/审批流程完成', '工作内容交接文档', '客户/供应商联系人交接', '办公设备/门禁卡归还', '社保/公积金减员操作', '工资/经济补偿金结算', '离职证明开具', '竞业限制协议（如适用）'],
+    sub: '📌 离职流程8步走，保护双方权益' },
+  { icon: '📞', title: '返岗催告流程', badgeId: 'kit3', total: 4,
+    items: ['第1步：电话/微信联系（保留记录）', '第2步：书面《返岗通知书》（EMS寄送）', '第3步：EMS退回或超期 → 再次EMS催告', '第4步：30日无回应 → 登报公告 → 解除'],
+    sub: '⚠️ 未经此流程不得直接按"自动离职"处理' },
+  { icon: '🩺', title: '医疗期管理流程', badgeId: 'kit4', total: 5,
+    items: ['核实员工累计工龄（含社会+本单位）', '对照法规计算应享医疗期', '要求员工提交病假证明（医院+病历）', '医疗期内不得以"合同到期"为由终止', '医疗期满仍不能工作 → 安排劳动能力鉴定'],
+    sub: '📌 医疗期≠病假，期满处理有法律程序要求' },
+  { icon: '💰', title: '每月发薪日检查清单', badgeId: 'kit5', total: 6,
+    items: ['考勤数据导出与核对', '加班费核算（工作日1.5倍/休息日2倍）', '病假/事假/婚假扣款核算', '绩效工资/提成核算', '社保/公积金个人扣款核对', '个税专项附加扣除 → 确认工资条'],
+    sub: '📌 每月25日发薪，提前3天完成核算' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：职场技能
+// ═══════════════════════════════════════════════════════════
+const SKILL_DATA = [
+  { emoji: '🗣️', title: '高效沟通', sub: '职场第一核心竞争力', tag: '基础必备', tagClass: 'skill-tag-blue',
+    desc: '职场中80%的问题都源于沟通不畅。掌握高效沟通，让协作效率翻倍。',
+    list: ['PREP结构：观点-理由-例子-重复', '电梯演讲：30秒说清重点', '主动确认：复述对方需求避免误解', '反馈闭环：说了≠听了≠懂了≠做了'] },
+  { emoji: '⏰', title: '时间管理', sub: '从忙乱到井井有条', tag: '效率提升', tagClass: 'skill-tag-gold',
+    desc: '不是管理时间，而是管理自己和任务的优先级。掌握GTD和四象限法则。',
+    list: ['四象限法则：紧急/重要分清主次', '番茄工作法：25分钟专注+5分钟休息', '日计划三件事：每天只做3件最重要的事', '拒绝拖延：2分钟原则立即做'] },
+  { emoji: '📊', title: '结构化汇报', sub: '让领导看到你的价值', tag: '职场进阶', tagClass: 'skill-tag-pink',
+    desc: '汇报是最短的距离决定你的职场能见度。学会用数据讲故事，用结构赢信任。',
+    list: ['结论先行：30秒电梯演讲法', '数据支撑：数字比文字更有说服力', '金字塔原理：总分总结构', '预判问题：汇报前先自问自答'] },
+  { emoji: '💡', title: '情商与人际关系', sub: '让别人愿意帮助你', tag: '软实力', tagClass: 'skill-tag-green',
+    desc: '智商决定你走多快，情商决定你走多远。学会读懂人心，构建优质人脉网络。',
+    list: ['情绪觉察：识别自己和他人的情绪', '非暴力沟通：观察-感受-需求-请求', '共赢思维：帮人就是帮自己', '适时示弱：强者示弱更得人心'] },
+  { emoji: '🧠', title: '批判性思维', sub: '不被表象所迷惑', tag: '深度思考', tagClass: 'skill-tag-purple',
+    desc: '信息爆炸时代，独立思考比任何时候都重要。学会提问、分析和判断。',
+    list: ['追问"为什么"：不止步于第一层答案', '区分事实与观点：不做情绪化判断', '苏格拉底式提问：质疑假设', '逆向思维：从结果倒推原因'] }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：工具教程
+// ═══════════════════════════════════════════════════════════
+const TOOL_DATA = [
+  { emoji: '📊', title: 'Excel 数据分析', sub: '从入门到高手', tag: '必备技能', tagClass: 'skill-tag-blue',
+    desc: 'Excel不只是填表格，数据透视表+VLOOKUP+SUMIFS是职场人必备三件套。',
+    list: ['快捷键：Ctrl+E 快速填充，Ctrl+T 插入表格', '数据透视表：5分钟学会汇总分析', '函数三件套：VLOOKUP / SUMIFS / COUNTIFS', '图表美化：商务图表的配色与布局规范'] },
+  { emoji: '📑', title: 'PPT 演示技巧', sub: '让演示有说服力', tag: '汇报必备', tagClass: 'skill-tag-gold',
+    desc: '好的PPT不是把话说出来，而是让人记住。掌握逻辑框架和视觉设计。',
+    list: ['10-20-30法则：10页，20分钟，30号字体', '图优原则：一页一个核心信息', '配色规范：不超过3种主色', '善用图标：图标比文字更直观'] },
+  { emoji: '🧠', title: '思维导图', sub: '让思路可视化', tag: '思考工具', tagClass: 'skill-tag-pink',
+    desc: '思维导图是梳理思路、头脑风暴、知识整理的神器，帮助大脑发散和收敛。',
+    list: ['XMind / 幕布：常用思维导图工具', '中心主题：一张图只解决一个问题', '分支逻辑：MECE原则，不重不漏', '颜色编码：用颜色区分不同类别'] },
+  { emoji: '📧', title: '邮件与书面表达', sub: '专业度体现在细节里', tag: '职场基础', tagClass: 'skill-tag-green',
+    desc: '邮件是职场人的名片，一封好邮件体现专业性和职业素养。',
+    list: ['主题行：简洁明确，包含关键词', '称呼：Dear Mr./Ms.+姓，正式场合', '金字塔结构：结论先行再展开', '署名规范：姓名-职位-联系方式'] },
+  { emoji: '🤖', title: 'AI 工具实战', sub: '2026职场人必修课', tag: '趋势必备', tagClass: 'skill-tag-purple',
+    desc: '会用AI的人正在取代不会用AI的人。掌握提示词工程，让AI成为你的超级助理。',
+    list: ['ChatGPT/Claude：结构化提示词技巧', 'AI写作：让AI帮你起草，节省70%时间', 'AI做PPT：一键生成演示文稿', 'AI数据分析：自动生成报告洞察'],
+    link: 'https://www.chatgpt.com/', linkText: '去用ChatGPT', linkIcon: '🤖' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：读书笔记
+// ═══════════════════════════════════════════════════════════
+const BOOK_DATA = [
+  { title: '《原子习惯》', author: 'James Clear',
+    excerpt: '人们总是高估一天能做的事，低估一年能做的事。真正的改变来自于每天1%的微小进步，复利效应会让卓越成为必然。',
+    tags: ['习惯养成', '自我管理', '★★★★★'],
+    link: 'https://weread.qq.com/book-detail?bid=36340209', linkText: '在微信读书阅读', linkIcon: '📖' },
+  { title: '《非暴力沟通》', author: 'Marshall B. Rosenberg',
+    excerpt: '所有的愤怒都是因为需求没有被满足。学会区分观察和评判，表达感受而非指责，这是改善一切关系的起点。',
+    tags: ['沟通技巧', '情商提升', '★★★★★'],
+    link: 'https://weread.qq.com/book-detail?bid=23700669', linkText: '在微信读书阅读', linkIcon: '📖' },
+  { title: '《思考快与慢》', author: 'Daniel Kahneman',
+    excerpt: '我们的大脑有两套系统：快思考凭直觉省力但容易犯错，慢思考理性但懒惰。理解认知偏见，才能做出更明智的决策。',
+    tags: ['思维模型', '决策判断', '★★★★☆'],
+    link: 'https://weread.qq.com/book-detail?bid=323007', linkText: '在微信读书阅读', linkIcon: '📖' },
+  { title: '《原则》', author: 'Ray Dalio',
+    excerpt: '做一个超现实主义者：梦想+现实+决心=成功生活。把遇到的问题写成原则，下次遇到同类问题时不再犯同样的错误。',
+    tags: ['工作原则', '人生哲学', '★★★★☆'],
+    link: 'https://weread.qq.com/book-detail?bid=323006', linkText: '在微信读书阅读', linkIcon: '📖' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：个人成长
+// ═══════════════════════════════════════════════════════════
+const GROWTH_DATA = [
+  { num: 'PATH 01', title: '职场新人 · 0-1年', color: 'var(--accent)',
+    desc: '从学生到职场人的第一步，建立职业习惯和基础能力。',
+    steps: ['掌握职场基础礼仪和沟通规范', '学会使用公司必备工具（OA/邮件/文档）', '主动承担小事，积累信任', '找到职场mentor或学习榜样'],
+    tag: 'skill-tag-blue', tagText: '新人必读' },
+  { num: 'PATH 02', title: '职场进阶 · 1-3年', color: 'var(--gold)',
+    desc: '从执行者到独立负责项目，建立专业度和可见度。',
+    steps: ['深耕1-2项核心技能成为专家', '学会独立策划和推进项目', '培养汇报能力，让领导知道你的价值', '建立跨部门协作关系'],
+    tag: 'skill-tag-gold', tagText: '进阶路线' },
+  { num: 'PATH 03', title: '管理晋升 · 3-5年', color: 'var(--green)',
+    desc: '从个人贡献者到团队管理者，学会通过他人完成任务。',
+    steps: ['从做事到分派：学会授权和分工', '目标管理：OKR/KPI制定与追踪', '向上管理：如何有效与上级沟通协作', '绩效面谈：如何给团队有效反馈'],
+    tag: 'skill-tag-green', tagText: '管理起步' },
+  { num: 'PATH 04', title: '专业深耕 · 持续成长', color: 'var(--purple)',
+    desc: '不管在哪个阶段，持续学习都是职场竞争力的来源。',
+    steps: ['每年读20本书（专业+视野+人文）', '建立个人知识管理体系', '关注行业动态，保持信息敏感度', '定期复盘：每月/每季度自我评估'],
+    tag: 'skill-tag-purple', tagText: '终身学习' },
+  { num: 'PATH 05', title: '副业与斜杠 · 职业探索', color: 'var(--orange)',
+    desc: '在主业稳定的前提下，探索第二曲线，分散职业风险。',
+    steps: ['挖掘可变现技能：写作/设计/编程/咨询', '小步试错：从兼职/外包开始验证', '建立个人品牌：公众号/小红书/知乎', '打造可自动化/复利的收入来源'],
+    tag: 'skill-tag-orange', tagText: '拓宽边界' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：HR成长路径
+// ═══════════════════════════════════════════════════════════
+const ROAD_DATA = [
+  { num: 'HR 01', title: '劳动法基础知识', color: 'var(--accent)', tag: '核心', tagClass: 'skill-tag-blue',
+    desc: '入职流程 → 在职管理 → 离职处理，全流程法规红线',
+    list: ['16个劳动法核心问答已全部收录', '⏱️ 建议学时：2-3小时', '涵盖高频/必知/易错三类'] },
+  { num: 'HR 02', title: '招聘与面试技巧', color: 'var(--gold)', tag: '基础', tagClass: 'skill-tag-gold',
+    desc: 'JD撰写、面试话术、背景调查、入职审批全流程实操',
+    list: ['JD标准模板 · 入职审批清单', '面试评估表 · STAR法则', '⏱️ 建议学时：1.5小时'] },
+  { num: 'HR 03', title: '薪酬绩效设计', color: 'var(--green)', tag: '进阶', tagClass: 'skill-tag-green',
+    desc: '宽带薪酬、KPI/OKR设计、工资表制作、社保公积金操作',
+    list: ['薪酬宽带设计 · KPI模板', '工资条发放规范', '⏱️ 建议学时：3-4小时'] },
+  { num: 'HR 04', title: '员工关系与合规', color: 'var(--pink)', tag: '高阶', tagClass: 'skill-tag-pink',
+    desc: '三期管理、劳动纠纷处理、违纪处理、工会合规',
+    list: ['三期保护 · 违纪处理流程', '劳动纠纷应对', '⏱️ 建议学时：2-3小时'] },
+  { num: 'HR 05', title: '培训与人才发展', color: 'var(--purple)', tag: '高阶', tagClass: 'skill-tag-purple',
+    desc: '新员工培训体系搭建、年度培训计划、TTT（内部讲师培养）',
+    list: ['新人90天计划', '年度培训计划', '师徒制设计', '⏱️ 建议学时：2小时'] },
+  { num: 'HR 06', title: '战略HR与职业规划', color: 'var(--orange)', tag: '专家', tagClass: 'skill-tag-orange',
+    desc: '人力资源三支柱、HRBP角色、战略规划、职业发展路径设计',
+    list: ['HR三支柱 · 人效分析', '人力资源规划', '职业发展路径', '⏱️ 建议学时：3-5小时'] }
+];
+
+const CERT_DATA = [
+  { emoji: '🏅', name: '人力资源管理师', org: '人社部 · 国家职业资格', level: '四级→一级' },
+  { emoji: '💼', name: '薪税师', org: '中国商业会计学会 · 薪税认证', level: '一级→三级' },
+  { emoji: '📊', name: '劳动关系协调师', org: '人社部 · 劳动关系专项', level: '三级→一级' },
+  { emoji: '🌐', name: 'HRBP认证', org: '华为/阿里体系 · 实践型认证', level: '初级→高级' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 数据：语言学习
+// ═══════════════════════════════════════════════════════════
+const LANG_DATA = [
+  { emoji: '🇬🇧', title: '英语学习', sub: '职场国际化必备', tag: '全球通用', tagClass: 'skill-tag-blue',
+    desc: '英语是职场进阶的天花板突破工具，阅读原版书籍、获取一手信息都靠它。',
+    list: ['听力：每日听一篇TED或BBC News', '口语：Shadowing跟读法，模仿发音语调', '阅读：每天读一篇英语文章（Medium/知乎英文）', '写作：养成用英语写工作邮件的习惯'],
+    link: 'https://www.duolingo.com/', linkText: '去多邻国学英语', linkIcon: '🇬🇧' },
+  { emoji: '🇯🇵', title: '日语入门', sub: '打开另一扇文化的窗', tag: '兴趣爱好', tagClass: 'skill-tag-pink',
+    desc: '日语对职场也有帮助（尤其外企/对日业务），同时日本文化也有丰富的知识资源。',
+    list: ['五十音图：2周内完成平假名+片假名', 'N5-N4：搞定日常寒暄和基本表达', '日本文化：理解职场文化差异', '工具：多邻国 / Moji辞书 / YouTube日语教程'],
+    link: 'https://www.duolingo.com/', linkText: '去多邻国学日语', linkIcon: '🇯🇵' },
+  { emoji: '🌐', title: '多语言思维', sub: '学语言就是学思维', tag: '认知升级', tagClass: 'skill-tag-purple',
+    desc: '学习不同语言不只是交流工具，更是理解不同文化和思维方式的过程。',
+    list: ['语言学习APP：多邻国每天10分钟保持语感', '思维差异：中英文思维结构的对比', '商务英语：Email English / Meeting English', '证书加持：托业/托福/BEC/日语N1-N5'],
+    link: 'https://www.duolingo.com/', linkText: '多邻国每日一练', linkIcon: '🌐' },
+  { emoji: '🇭🇰', title: '粤语入门', sub: '广府文化的钥匙', tag: '方言趣味', tagClass: 'skill-tag-gold',
+    desc: '粤语不仅是沟通工具，更是打开广府文化大门的钥匙，听歌看电影都更有味。',
+    list: ['发音基础：九声六调 vs 四声，粤语声调入门', '日常口语：食咗饭未？/ 唔好意思 / 多谢', '歌曲学习：陈奕迅/杨千嬅/林夕歌词解析', '电影台词：港片经典对白模仿跟读', '工具：粤语学习APP / YouTube教程 / 港剧'],
+    link: 'https://www.youtube.com/results?search_query=%E7%B2%A4%E8%AF%AD%E5%85%A5%E9%97%A8%E6%95%99%E7%A8%8B', linkText: 'B站粤语教程', linkIcon: '🇭🇰' }
+];
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：劳动法
+// ═══════════════════════════════════════════════════════════
+function renderQA() {
+  const list = document.getElementById('qaList');
+  list.innerHTML = QA_DATA.map((item, i) => `
+    <div class="qa-card" data-keywords="${item.keywords}">
+      <div class="qa-q" onclick="toggleQA(this)">
+        <span class="icon">${item.icon}</span>
+        <span class="q-text">${item.q}</span>
+        <span class="tag">${item.tag}</span>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="qa-a"><div class="qa-a-inner">${item.a}</div></div>
+    </div>`).join('');
+}
+
+function toggleQA(el) {
+  el.closest('.qa-card').classList.toggle('open');
+}
+
+function filterQA() {
+  const q = document.getElementById('qaSearch').value.trim().toLowerCase();
+  const cards = document.querySelectorAll('#qaList .qa-card');
+  const searchBar = document.getElementById('searchBar');
+  const searchCount = document.getElementById('searchCount');
+  const emptySearch = document.getElementById('emptySearch');
+  let visible = 0;
+
+  cards.forEach(card => {
+    const text = card.querySelector('.q-text').textContent.toLowerCase();
+    const keywords = (card.dataset.keywords || '').toLowerCase();
+    const answer = card.querySelector('.qa-a-inner').textContent.toLowerCase();
+    const match = q.length < 2 || text.includes(q) || keywords.includes(q) || answer.includes(q);
+    card.classList.toggle('hidden', !match);
+    if (match) visible++;
+  });
+
+  if (q.length >= 2) {
+    searchBar.classList.remove('hidden');
+    document.getElementById('searchCountNum').textContent = visible;
+    searchCount.classList.add('hidden');
+    emptySearch.style.display = visible === 0 ? 'block' : 'none';
+  } else {
+    searchBar.classList.add('hidden');
+    searchCount.classList.remove('hidden');
+    emptySearch.style.display = 'none';
+  }
+}
+
+function clearSearch() {
+  document.getElementById('qaSearch').value = '';
+  filterQA();
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：HR实操工具包
+// ═══════════════════════════════════════════════════════════
+function renderKit() {
+  const grid = document.getElementById('kitGrid');
+  const state = JSON.parse(localStorage.getItem('cockpit_learn_kit') || '{}');
+  grid.innerHTML = KIT_DATA.map((k, idx) => {
+    const checked = state['kit' + (idx+1)] || 0;
+    return `
+    <div class="kit-card">
+      <div class="kit-header">
+        <div class="kit-icon">${k.icon}</div>
+        <div class="kit-title">${k.title}</div>
+        <div class="kit-badge ${checked === k.total ? 'done' : ''}" id="kit-badge-${idx+1}">${checked}/${k.total}</div>
+      </div>
+      <div class="kit-items">
+        ${k.items.map((item, i) => `
+          <label class="kit-item ${i < checked ? 'done-item' : ''}">
+            <input type="checkbox" ${i < checked ? 'checked' : ''} onchange="updateKitProgress(${idx+1},${checked},${k.total},this.checked,${i})">
+            ${item}
+          </label>`).join('')}
+      </div>
+      <div class="kit-sub">${k.sub}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateKitProgress(kitId, currentChecked, total, checked, clickedIndex) {
+  const state = JSON.parse(localStorage.getItem('cockpit_learn_kit') || '{}');
+  const newChecked = checked ? Math.max(currentChecked, clickedIndex + 1) : Math.min(currentChecked - 1, clickedIndex);
+  state['kit' + kitId] = Math.max(0, newChecked);
+  localStorage.setItem('cockpit_learn_kit', JSON.stringify(state));
+
+  const badge = document.getElementById('kit-badge-' + kitId);
+  badge.textContent = newChecked + '/' + total;
+  badge.classList.toggle('done', newChecked === total);
+
+  // update checkboxes
+  const card = badge.closest('.kit-card');
+  const items = card.querySelectorAll('.kit-item');
+  items.forEach((item, i) => {
+    const cb = item.querySelector('input');
+    item.classList.toggle('done-item', cb.checked);
+  });
+
+  updateOverallProgress();
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：职场技能
+// ═══════════════════════════════════════════════════════════
+function renderSkills(data) {
+  const grid = document.getElementById('skillGrid');
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  grid.innerHTML = data.map((s, i) => `
+    <div class="skill-card" onclick="markComplete('skill_${i}')" style="cursor:pointer">
+      ${p['skill_'+i] ? '<div style="float:right;font-size:12px;color:var(--green)">✓ 已掌握</div>' : ''}
+      <div class="skill-card-header">
+        <div class="skill-emoji">${s.emoji}</div>
+        <div>
+          <div class="skill-card-title">${s.title}</div>
+          <div class="skill-card-sub">${s.sub}</div>
+        </div>
+      </div>
+      <span class="skill-tag ${s.tagClass}">${s.tag}</span>
+      <div class="skill-desc">${s.desc}</div>
+      <ul class="skill-list">${s.list.map(item => `<li>${item}</li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+function filterSkills() {
+  const q = document.getElementById('skillSearch').value.toLowerCase().trim();
+  const filtered = q ? SKILL_DATA.filter(s => s.title.includes(q) || s.sub.includes(q) || s.desc.includes(q) || s.list.join('').includes(q)) : SKILL_DATA;
+  document.getElementById('skillCount').innerHTML = `找到 <span>${filtered.length}</span> 项 · 共 ${SKILL_DATA.length} 项`;
+  renderSkills(filtered);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：工具教程
+// ═══════════════════════════════════════════════════════════
+function renderTools(data) {
+  const grid = document.getElementById('toolGrid');
+  grid.innerHTML = data.map((s, i) => `
+    <div class="skill-card" onclick="markComplete('tool_${i}')" style="cursor:pointer">
+      ${JSON.parse(localStorage.getItem('cockpit_learn_v2')||'{}')['tool_'+i] ? '<div style="float:right;font-size:12px;color:var(--green)">✓ 已掌握</div>' : ''}
+      <div class="skill-card-header">
+        <div class="skill-emoji">${s.emoji}</div>
+        <div>
+          <div class="skill-card-title">${s.title}</div>
+          <div class="skill-card-sub">${s.sub}</div>
+        </div>
+      </div>
+      <span class="skill-tag ${s.tagClass}">${s.tag}</span>
+      <div class="skill-desc">${s.desc}</div>
+      <ul class="skill-list">${s.list.map(item => `<li>${item}</li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+function filterTools() {
+  const q = document.getElementById('toolSearch').value.toLowerCase().trim();
+  const filtered = q ? TOOL_DATA.filter(s => s.title.includes(q) || s.sub.includes(q) || s.desc.includes(q) || s.list.join('').includes(q)) : TOOL_DATA;
+  document.getElementById('toolCount').innerHTML = `找到 <span>${filtered.length}</span> 项 · 共 ${TOOL_DATA.length} 项`;
+  renderTools(filtered);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：读书笔记
+// ═══════════════════════════════════════════════════════════
+function renderBooks(data) {
+  const grid = document.getElementById('bookGrid');
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  grid.innerHTML = data.map((b, i) => `
+    <div class="book-card" onclick="markComplete('book_${i}')" style="cursor:pointer">
+      ${p['book_'+i] ? '<div style="float:right;font-size:12px;color:var(--green)">✓ 已读</div>' : ''}
+      <div class="book-title">${b.title}</div>
+      <div class="book-author">${b.author}</div>
+      <div class="book-excerpt">"${b.excerpt}"</div>
+      <div class="book-tags">
+        ${b.tags.map(t => `<span class="skill-tag ${t.includes('★') ? 'skill-tag-purple' : t === '沟通技巧' ? 'skill-tag-pink' : 'skill-tag-blue'}">${t}</span>`).join('')}
+      </div>
+      <a class="lang-cta-btn" href="${b.link}" target="_blank" onclick="event.stopPropagation()">
+        ${b.linkIcon || '📖'} ${b.linkText}
+      </a>
+    </div>`).join('');
+}
+
+function filterBooks() {
+  const q = document.getElementById('bookSearch').value.toLowerCase().trim();
+  const filtered = q ? BOOK_DATA.filter(b => b.title.includes(q) || b.author.includes(q) || b.excerpt.includes(q)) : BOOK_DATA;
+  document.getElementById('bookCount').innerHTML = `找到 <span>${filtered.length}</span> 本 · 共 ${BOOK_DATA.length} 本`;
+  renderBooks(filtered);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：个人成长
+// ═══════════════════════════════════════════════════════════
+function renderGrowth() {
+  const grid = document.getElementById('growthGrid');
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  grid.innerHTML = GROWTH_DATA.map((g, i) => `
+    <div class="roadmap-card" onclick="markComplete('growth_${i}')" style="cursor:pointer">
+      ${p['growth_'+i] ? '<div style="float:right;font-size:12px;color:var(--green)">✓ 已完成</div>' : ''}
+      <div class="roadmap-card-num" style="color:${g.color}">${g.num}</div>
+      <div class="roadmap-card-title">${g.title}</div>
+      <span class="skill-tag ${g.tag}">${g.tagText}</span>
+      <div class="roadmap-card-desc" style="margin-top:8px">${g.desc}</div>
+      <div class="roadmap-steps">${g.steps.map(step => `<div class="roadmap-step">${step}</div>`).join('')}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：HR成长路径
+// ═══════════════════════════════════════════════════════════
+function renderRoad() {
+  const grid = document.getElementById('roadGrid');
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  grid.innerHTML = ROAD_DATA.map((r, i) => `
+    <div class="skill-card" onclick="markComplete('road_${i}')" style="cursor:pointer">
+      ${p['road_'+i] ? '<div style="float:right;font-size:12px;color:var(--green)">✓ 已完成</div>' : ''}
+      <div class="skill-card-header">
+        <div class="skill-emoji" style="font-size:18px;color:${r.color};font-weight:700">${r.num}</div>
+        <div>
+          <div class="skill-card-title">${r.title}</div>
+          <div class="skill-card-sub" style="color:${r.color}">${r.tag}</div>
+        </div>
+      </div>
+      <span class="skill-tag ${r.tagClass}">${r.tag}</span>
+      <div class="skill-desc">${r.desc}</div>
+      <ul class="skill-list">${r.list.map(item => `<li>${item}</li>`).join('')}</ul>
+    </div>`).join('');
+
+  const certGrid = document.getElementById('certGrid');
+  certGrid.innerHTML = CERT_DATA.map(c => `
+    <div class="skill-card">
+      <div class="skill-card-header">
+        <div class="skill-emoji">${c.emoji}</div>
+        <div>
+          <div class="skill-card-title">${c.name}</div>
+          <div class="skill-card-sub">${c.org}</div>
+        </div>
+      </div>
+      <span class="skill-tag skill-tag-purple">${c.level}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 渲染：语言学习
+// ═══════════════════════════════════════════════════════════
+function renderLangs(data) {
+  const grid = document.getElementById('langGrid');
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  grid.innerHTML = data.map((s, i) => `
+    <div class="skill-card" onclick="markComplete('lang_${i}')" style="cursor:pointer">
+      ${p['lang_'+i] ? '<div style="float:right;font-size:12px;color:var(--green)">✓ 已学习</div>' : ''}
+      <div class="skill-card-header">
+        <div class="skill-emoji">${s.emoji}</div>
+        <div>
+          <div class="skill-card-title">${s.title}</div>
+          <div class="skill-card-sub">${s.sub}</div>
+        </div>
+      </div>
+      <span class="skill-tag ${s.tagClass}">${s.tag}</span>
+      <div class="skill-desc">${s.desc}</div>
+      <ul class="skill-list">${s.list.map(item => `<li>${item}</li>`).join('')}</ul>
+      <a class="lang-cta-btn" href="${s.link}" target="_blank" onclick="event.stopPropagation()">
+        ${s.linkIcon || '🚀'} ${s.linkText}
+      </a>
+    </div>`).join('');
+}
+
+function filterLangs() {
+  const q = document.getElementById('langSearch').value.toLowerCase().trim();
+  const filtered = q ? LANG_DATA.filter(s => s.title.includes(q) || s.sub.includes(q) || s.desc.includes(q) || s.list.join('').includes(q)) : LANG_DATA;
+  document.getElementById('langCount').innerHTML = `找到 <span>${filtered.length}</span> 项 · 共 ${LANG_DATA.length} 项`;
+  renderLangs(filtered);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 进度追踪
+// ═══════════════════════════════════════════════════════════
+function markComplete(id) {
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  p[id] = !p[id];
+  localStorage.setItem('cockpit_learn_v2', JSON.stringify(p));
+  updateOverallProgress();
+  // re-render current tab
+  const activeTab = document.querySelector('.tab-btn.active').textContent.trim();
+  if (activeTab.includes('职场')) renderSkills(SKILL_DATA);
+  else if (activeTab.includes('工具')) renderTools(TOOL_DATA);
+  else if (activeTab.includes('读书')) renderBooks(BOOK_DATA);
+  else if (activeTab.includes('个人')) renderGrowth();
+  else if (activeTab.includes('HR')) renderRoad();
+  else if (activeTab.includes('语言')) renderLangs(LANG_DATA);
+}
+
+function renderProgress() {
+  const p = JSON.parse(localStorage.getItem('cockpit_learn_v2') || '{}');
+  const kit = JSON.parse(localStorage.getItem('cockpit_learn_kit') || '{}');
+  const sections = [
+    { label: '⚖️ 劳动法速查', key: 'qa', total: QA_DATA.length },
+    { label: '🧰 HR实操工具包', key: 'kit', total: Object.values(kit).reduce((a,b)=>a+b,0), max: 31 },
+    { label: '💼 职场技能', key: 'skill', total: SKILL_DATA.length },
+    { label: '💻 工具教程', key: 'tool', total: TOOL_DATA.length },
+    { label: '📖 读书笔记', key: 'book', total: BOOK_DATA.length },
+    { label: '🎯 个人成长', key: 'growth', total: GROWTH_DATA.length },
+    { label: '🛤️ HR成长路径', key: 'road', total: ROAD_DATA.length },
+    { label: '🗣️ 语言学习', key: 'lang', total: LANG_DATA.length }
+  ];
+
+  let totalDone = 0, totalAll = 0;
+  const container = document.getElementById('progressSection');
+  container.innerHTML = sections.map(s => {
+    const done = s.key === 'kit'
+      ? Object.values(kit).reduce((a,b)=>a+b,0)
+      : Object.keys(p).filter(k => k.startsWith(s.key+'_') && p[k]).length;
+    const total = s.max || s.total;
+    totalDone += done;
+    totalAll += total;
+    const pct = total > 0 ? Math.round(done / total * 100) : 0;
+    return `
+    <div class="progress-item">
+      <div class="progress-header">
+        <div class="progress-label">${s.label} <span style="color:var(--dim);font-weight:400">(${done}/${total})</span></div>
+        <div class="progress-pct">${pct}%</div>
+      </div>
+      <div class="progress-bar"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const totalPct = totalAll > 0 ? Math.round(totalDone / totalAll * 100) : 0;
+  document.getElementById('progressBadge').textContent = `学习中 ${totalPct}%`;
+}
+
+function updateOverallProgress() {
+  renderProgress();
+}
+
+// ═══════════════════════════════════════════════════════════
+// Tab 切换
+// ═══════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  event.target.closest('.tab-btn').classList.add('active');
+
+  if (tab === 'qa') renderQA();
+  if (tab === 'kit') renderKit();
+  if (tab === 'skill') renderSkills(SKILL_DATA);
+  if (tab === 'tool') renderTools(TOOL_DATA);
+  if (tab === 'book') renderBooks(BOOK_DATA);
+  if (tab === 'growth') renderGrowth();
+  if (tab === 'road') renderRoad();
+  if (tab === 'lang') renderLangs(LANG_DATA);
+  if (tab === 'progress') renderProgress();
+}
+
+// ═══════════════════════════════════════════════════════════
+// 初始化
+// ═══════════════════════════════════════════════════════════
+function goHome() {
+  try { parent.navigate('hub'); } catch(e) { window.location.href = 'hub.html'; }
+}
+try { parent.postMessage({type:'cockpit-loaded',page:'learn'},'*'); } catch(e) {}
+
+document.addEventListener('DOMContentLoaded', function() {
+  renderQA();
+  renderProgress();
+});
+</script>
+</body>
+</html>

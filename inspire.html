@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵感舱 · 毛毡板</title>
+<style>
+:root {
+  --bg: #3d2b1f;
+  --cork: #6b4c32;
+  --cork-light: #8b6914;
+  --cork-dark: #4a3720;
+  --paper: #faf5e8;
+  --paper-dark: #e8ddc8;
+  --border: rgba(139, 90, 43, 0.2);
+  --accent: #e07b39;
+  --text: #3d2b1f;
+  --dim: rgba(61, 43, 31, 0.55);
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; overflow-x: hidden;
+  position: relative;
+}
+/* 毛毡板纹理 */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(139,90,43,0.35), transparent 50%),
+    radial-gradient(ellipse at 75% 60%, rgba(101,67,33,0.3), transparent 55%),
+    radial-gradient(ellipse at 40% 85%, rgba(139,105,20,0.2), transparent 45%);
+  opacity: 0.9;
+}
+/* 灰尘粒子 */
+canvas#particles {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  opacity: 0.35;
+}
+
+/* ====== 顶栏 ====== */
+.topbar {
+  height: 52px !important; padding: 0 24px;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(61, 43, 31, 0.92);
+  border-bottom: 1px solid rgba(139, 90, 43, 0.25);
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.topbar-right { margin-left: auto; display: flex; gap: 6px; }
+.topbar-back {
+  font-size: 14px; color: rgba(61,43,31,0.6); text-decoration: none;
+  padding: 5px 14px; border-radius: 10px;
+  border: 1px solid rgba(139,90,43,0.2);
+  transition: all 0.3s; flex-shrink: 0;
+  background: rgba(255,252,240,0.4);
+}
+.topbar-back:hover { color: var(--cork-dark); background: rgba(255,252,240,0.7); border-color: rgba(139,90,43,0.4); }
+.topbar-title { font-size: 18px; font-weight: 700; color: rgba(255,252,240,0.85); }
+
+/* ====== 主内容 ====== */
+.main {
+  position: relative; z-index: 2;
+  max-width: 1100px; margin: 0 auto;
+  padding: 20px 12px 80px;
+}
+
+/* ====== Tab切换 - 标签卡 ====== */
+.tab-bar {
+  display: flex; gap: 0; margin-bottom: 22px;
+  background: rgba(255,252,240,0.3); border-radius: 16px;
+  padding: 5px; border: 1px solid rgba(139,90,43,0.2);
+  backdrop-filter: blur(4px); z-index: 3; position: relative;
+  overflow: hidden;
+}
+.tab-btn {
+  flex: 1; padding: 9px 10px; border-radius: 13px;
+  background: none; border: none; color: rgba(61,43,31,0.5);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: all 0.25s; display: flex; align-items: center; justify-content: center; gap: 5px;
+  position: relative; letter-spacing: 0.5px;
+}
+.tab-btn.active {
+  background: #faf5e8; color: var(--cork-dark);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+  font-weight: 700;
+}
+.tab-btn:hover:not(.active) { color: var(--cork-dark); background: rgba(255,252,240,0.6); }
+.tab-btn .tab-count {
+  font-size: 11px; padding: 1px 7px; border-radius: 10px;
+  background: rgba(139,90,43,0.1); color: rgba(61,43,31,0.45);
+  font-weight: 500;
+}
+.tab-btn.active .tab-count {
+  background: var(--cork-dark); color: #faf5e8;
+  font-weight: 600;
+}
+
+/* ====== 写作区（毛毡板中央的便签夹） ====== */
+.write-area {
+  background: rgba(255,252,240,0.85);
+  border: 2px solid rgba(139,90,43,0.25);
+  border-radius: 14px; padding: 20px; margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.5);
+  display: none; position: relative; z-index: 3;
+}
+.write-area.active { display: block; animation: slideDown 0.3s ease; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+.write-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.write-type-select {
+  padding: 6px 12px; border-radius: 10px;
+  border: 1px solid rgba(139,90,43,0.3);
+  background: rgba(255,252,240,0.8);
+  color: var(--text); font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.write-title-input {
+  flex: 1; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid rgba(139,90,43,0.25);
+  background: rgba(255,252,240,0.7);
+  color: var(--text); font-size: 13px; font-weight: 600; font-family: inherit;
+}
+.write-title-input:focus { outline: none; border-color: rgba(139,90,43,0.5); }
+.write-title-input::placeholder { color: var(--dim); font-weight: 400; }
+.mood-picker { display: flex; gap: 4px; margin-bottom: 10px; align-items: center; }
+.mood-picker-label { font-size: 11px; color: var(--dim); margin-right: 8px; }
+.mood-pick-btn {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,252,240,0.6); border: 2px solid transparent;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; cursor: pointer; transition: all 0.25s;
+}
+.mood-pick-btn:hover { transform: scale(1.15); }
+.mood-pick-btn.active { border-color: var(--accent); background: rgba(224,123,57,0.15); }
+.write-body {
+  width: 100%; min-height: 120px; padding: 12px; border-radius: 10px;
+  border: 1px solid rgba(139,90,43,0.25);
+  background: rgba(255,252,240,0.7);
+  color: var(--text); font-size: 13px; line-height: 1.7;
+  resize: vertical; font-family: inherit;
+}
+.write-body:focus { outline: none; border-color: rgba(139,90,43,0.5); }
+.write-body::placeholder { color: var(--dim); }
+.write-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.write-submit {
+  padding: 8px 20px; border-radius: 12px;
+  background: var(--cork); border: none; color: #faf5e8;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.write-submit:hover { transform: scale(1.03); background: var(--cork-dark); }
+
+/* ====== 搜索 ====== */
+.filter-row {
+  display: flex; gap: 8px; margin-bottom: 14px; align-items: center;
+  z-index: 3; position: relative;
+}
+.search-input {
+  flex: 1; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid rgba(139,90,43,0.25);
+  background: rgba(255,252,240,0.6);
+  color: var(--text); font-size: 12px; font-family: inherit;
+}
+.search-input:focus { outline: none; border-color: rgba(139,90,43,0.5); }
+.search-input::placeholder { color: var(--dim); }
+
+/* ====== 毛毡板上的纸张 ====== */
+.entry-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px 6px;
+  padding: 12px 0;
+  position: relative; z-index: 2;
+  margin: 0 -16px;
+}
+
+/* 图钉通用 */
+.entry-card {
+  position: relative;
+  background: var(--paper);
+  box-shadow:
+    3px 4px 8px rgba(0,0,0,0.25),
+    1px 1px 2px rgba(0,0,0,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.5);
+  transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+  cursor: pointer;
+  animation: pinIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+  justify-self: center;
+}
+@keyframes pinIn {
+  from { opacity: 0; transform: scale(0.5) rotate(-10deg); }
+  to { opacity: 1; transform: scale(1) rotate(var(--rot,0deg)); }
+}
+.entry-card:hover {
+  transform: rotate(0deg) scale(1.03) !important;
+  box-shadow: 6px 8px 16px rgba(0,0,0,0.35), 2px 2px 4px rgba(0,0,0,0.2);
+  z-index: 10;
+}
+/* 图钉 */
+.entry-card::before {
+  content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e74c3c, #a00);
+  box-shadow: 1px 2px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,0,0,0.1);
+  z-index: 5;
+}
+/* 图钉阴影 */
+.entry-card::after {
+  content: ''; position: absolute; top: 0px; left: calc(50% - 4px);
+  width: 8px; height: 4px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 50%;
+  filter: blur(1px);
+  z-index: 4;
+}
+
+/* ---- 日记：笔记本内页 ---- */
+.entry-card.type-diary, .entry-card.type-mood-log {
+  width: 170px; min-height: 170px;
+  border-radius: 2px 8px 8px 2px;
+  padding: 22px 14px 14px;
+  border-left: 3px solid #c0392b;
+  background: linear-gradient(180deg, #fdfaf0 0%, #f5edd8 100%);
+  background-image:
+    linear-gradient(180deg, transparent 23px, rgba(180,160,130,0.3) 23px, rgba(180,160,130,0.3) 24px, transparent 24px);
+  background-size: 100% 24px;
+  transform: rotate(calc(-2deg + var(--rot-off,0deg)));
+}
+.entry-card.type-diary .entry-body, .entry-card.type-mood-log .entry-body {
+  line-height: 24px;
+  max-height: none; overflow: visible;
+  font-size: 13px; color: #2d1810;
+  background: transparent;
+}
+/* 撕边效果 */
+.entry-card.type-diary { border-right: none; }
+
+/* ---- 吐槽：小纸条 ---- */
+.entry-card.type-vent {
+  width: 140px; min-height: 75px;
+  padding: 20px 12px 10px;
+  border-radius: 2px 12px 12px 2px;
+  background: #fef9e7;
+  border-left: 2px dashed #e07b39;
+  transform: rotate(calc(3deg + var(--rot-off,0deg)));
+  /* 不规则撕边 */
+  clip-path: polygon(0 0, 100% 0, 98% 4%, 100% 8%, 96% 13%, 100% 18%, 97% 24%, 100% 30%, 95% 37%, 100% 44%, 98% 50%, 100% 56%, 96% 62%, 100% 70%, 97% 78%, 100% 84%, 99% 90%, 100% 100%, 0 100%);
+}
+.entry-card.type-vent .entry-body {
+  font-size: 12px; line-height: 1.5;
+  max-height: 50px; overflow: hidden;
+  color: #5d4037;
+}
+
+/* ---- 灵感：彩色便利贴 ---- */
+.entry-card.type-idea {
+  width: 135px; min-height: 120px;
+  padding: 22px 12px 12px;
+  border-radius: 0 0 3px 3px;
+  transform: rotate(calc(-1deg + var(--rot-off,0deg)));
+  box-shadow: 2px 3px 6px rgba(0,0,0,0.2);
+}
+.entry-card.type-idea .entry-body {
+  font-size: 12px; line-height: 1.6;
+  max-height: 70px; overflow: hidden;
+}
+/* 每张灵感便利贴不同颜色 */
+.entry-card.type-idea:nth-child(5n+1) { background: #fff9c4; }
+.entry-card.type-idea:nth-child(5n+2) { background: #ffe0b2; }
+.entry-card.type-idea:nth-child(5n+3) { background: #ffccbc; }
+.entry-card.type-idea:nth-child(5n+4) { background: #c8e6c9; }
+.entry-card.type-idea:nth-child(5n+5) { background: #b3e5fc; }
+
+/* ---- 备忘：标签纸 ---- */
+.entry-card.type-memo {
+  width: 150px; min-height: 85px;
+  padding: 20px 12px 10px;
+  border-radius: 4px 12px 12px 4px;
+  background: #faf5e8;
+  border: 2px solid rgba(139,90,43,0.3);
+  transform: rotate(calc(1.5deg + var(--rot-off,0deg)));
+  /* 标签绳 */
+  box-shadow: 3px 4px 8px rgba(0,0,0,0.2), -8px 0 0 -6px #d7ccc8, -14px 0 0 -11px #bcaaa4;
+}
+.entry-card.type-memo::before {
+  /* 标签孔 */
+  content: ''; position: absolute; top: 6px; right: 8px;
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(139,90,43,0.3);
+  background: rgba(255,252,240,0.5);
+}
+.entry-card.type-memo .entry-body {
+  font-size: 12px; line-height: 1.6;
+  max-height: 55px; overflow: hidden;
+}
+
+/* 卡片内容 */
+.entry-card-header {
+  display: flex; align-items: center; gap: 4px; margin-bottom: 8px;
+}
+.entry-type-icon { font-size: 13px; flex-shrink: 0; }
+.entry-title {
+  font-size: 13px; font-weight: 700; color: var(--cork-dark); flex: 1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.entry-date {
+  font-size: 9px; color: var(--dim); flex-shrink: 0;
+  background: rgba(139,90,43,0.08); padding: 1px 6px; border-radius: 6px;
+}
+.entry-body { line-height: 1.7; word-break: break-word; color: #3d2b1f; }
+.entry-actions { display: flex; gap: 4px; margin-top: 8px; justify-content: flex-end; }
+.entry-action-btn {
+  padding: 2px 8px; border-radius: 6px; border: none;
+  background: rgba(139,90,43,0.08); color: var(--dim);
+  font-size: 10px; cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.entry-action-btn:hover { background: rgba(139,90,43,0.18); color: var(--text); }
+.entry-action-btn.del:hover { background: rgba(196,116,110,0.2); color: #a05050; }
+.entry-action-btn.pin-active {
+  background: #e07b39 !important;
+  color: #fff !important;
+  font-weight: 700;
+  opacity: 1;
+}
+.entry-privacy-badge {
+  font-size: 9px; padding: 1px 5px; border-radius: 4px;
+  background: rgba(196,116,110,0.1); color: #a05050;
+}
+
+/* ====== 空状态 ====== */
+.empty-state { text-align: center; padding: 48px 20px; color: rgba(61,43,31,0.4); position: relative; z-index: 3; width: 100%; }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.6; }
+.empty-state .empty-title { font-size: 15px; font-weight: 600; color: rgba(61,43,31,0.6); margin-bottom: 6px; }
+.empty-state .empty-desc { font-size: 12px; line-height: 1.6; }
+
+/* ====== 底部署名 ====== */
+.footer-credit { text-align: center; padding: 20px; font-size: 11px; color: rgba(61,43,31,0.3); letter-spacing: 0.5px; }
+
+/* 响应式 */
+@media(max-width: 600px) {
+  .tab-btn { font-size: 12px; padding: 7px 8px; }
+  .write-header { flex-direction: column; }
+  .main { padding: 16px 14px 30px; }
+  .entry-card.type-diary, .entry-card.type-mood-log { width: 150px; }
+  .entry-card.type-vent { width: 120px; }
+  .entry-card.type-idea { width: 115px; }
+  .entry-card.type-memo { width: 130px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- 顶栏 -->
+<div class="topbar" style="height:52px">
+  <a class="topbar-back" href="javascript:void(0)" onclick="parentNav('hub')">← 主页</a>
+  <div class="topbar-title">💡 灵感舱 · 毛毡板</div>
+  <div class="topbar-right">
+    <button onclick="showWriteArea()" style="padding:6px 12px;border-radius:10px;border:1px solid rgba(139,90,43,0.3);background:rgba(224,123,57,0.15);color:var(--accent);font-size:12px;cursor:pointer;font-family:inherit;font-weight:600">✏️ 写一张</button>
+    <button onclick="confirmClearAll()" style="padding:6px 12px;border-radius:10px;border:1px solid rgba(196,116,110,0.3);background:rgba(196,116,110,0.1);color:#a05050;font-size:12px;cursor:pointer;font-family:inherit">🗑️</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Tab切换 -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">📋 全部</button>
+    <button class="tab-btn" data-tab="diary" onclick="switchTab('diary')">📝 日记</button>
+    <button class="tab-btn" data-tab="vent" onclick="switchTab('vent')">😤 吐槽</button>
+    <button class="tab-btn" data-tab="idea" onclick="switchTab('idea')">💡 灵感</button>
+    <button class="tab-btn" data-tab="memo" onclick="switchTab('memo')">📌 备忘</button>
+  </div>
+
+  <!-- 写作区 -->
+  <div class="write-area active" id="writeArea">
+    <div class="write-header">
+      <select class="write-type-select" id="writeType">
+        <option value="diary">📝 日记</option>
+        <option value="vent">😤 吐槽</option>
+        <option value="idea">💡 灵感</option>
+        <option value="memo">📌 备忘</option>
+      </select>
+      <input type="text" class="write-title-input" id="writeTitle" placeholder="标题（可选）" maxlength="50">
+    </div>
+    <div class="mood-picker">
+      <span class="mood-picker-label">心情</span>
+      <div class="mood-pick-btn" data-mood="😊" title="开心" onclick="pickWriteMood('😊',this)">😊</div>
+      <div class="mood-pick-btn" data-mood="😌" title="平静" onclick="pickWriteMood('😌',this)">😌</div>
+      <div class="mood-pick-btn" data-mood="😢" title="难过" onclick="pickWriteMood('😢',this)">😢</div>
+      <div class="mood-pick-btn" data-mood="😠" title="生气" onclick="pickWriteMood('😠',this)">😠</div>
+      <div class="mood-pick-btn" data-mood="😴" title="疲惫" onclick="pickWriteMood('😴',this)">😴</div>
+    </div>
+    <div class="mood-picker">
+      <span class="mood-picker-label">天气</span>
+      <div class="mood-pick-btn" data-weather="☀️" title="晴" onclick="pickWriteWeather('☀️',this)">☀️</div>
+      <div class="mood-pick-btn" data-weather="⛅" title="多云" onclick="pickWriteWeather('⛅',this)">⛅</div>
+      <div class="mood-pick-btn" data-weather="☁️" title="阴" onclick="pickWriteWeather('☁️',this)">☁️</div>
+      <div class="mood-pick-btn" data-weather="🌧" title="雨" onclick="pickWriteWeather('🌧',this)">🌧</div>
+      <div class="mood-pick-btn" data-weather="🌬" title="风" onclick="pickWriteWeather('🌬',this)">🌬</div>
+      <div class="mood-pick-btn" data-weather="🌫" title="雾" onclick="pickWriteWeather('🌫',this)">🌫</div>
+    </div>
+    <textarea class="write-body" id="writeBody" placeholder="记录此刻的想法、心情、灵感...&#10;&#10;这是属于你的私密空间，尽情倾诉吧 ✨"></textarea>
+    <div class="write-footer">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);cursor:pointer;">
+        <input type="checkbox" id="writePrivate" checked> 🔒 加锁
+      </label>
+      <button class="write-submit" id="writeSubmit" onclick="saveEntry()">📌 钉上毛毡板</button>
+      <button onclick="cancelEdit()" id="cancelEditBtn" style="display:none;padding:8px 16px;border-radius:12px;border:1px solid rgba(139,90,43,0.3);background:rgba(255,252,240,0.5);color:var(--dim);font-size:13px;cursor:pointer;font-family:inherit;transition:all 0.2s" onmouseover="this.style.background='rgba(139,90,43,0.1)';this.style.color='var(--cork-dark)'" onmouseout="this.style.background='rgba(255,252,240,0.5)';this.style.color='var(--dim)'">取消编辑</button>
+    </div>
+  </div>
+
+  <!-- 搜索 -->
+  <div class="filter-row">
+    <input type="text" class="search-input" id="searchInput" placeholder="在毛毡板上搜索你的纸条..." oninput="renderList()">
+  </div>
+
+  <!-- 毛毡板纸张列表 -->
+  <div class="entry-list" id="entryList"></div>
+</div>
+
+<div class="footer-credit"></div>
+
+<!-- 删除确认浮层 -->
+<div id="deleteOverlay" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;backdrop-filter:blur(4px)">
+  <div style="background:rgba(255,252,240,0.95);border:1px solid rgba(139,90,43,0.3);border-radius:16px;padding:24px 28px;text-align:center;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,0.3)">
+    <div style="font-size:32px;margin-bottom:8px">📌</div>
+    <div style="font-size:15px;color:var(--cork-dark);font-weight:600;margin-bottom:4px">从毛毡板上取下这张纸？</div>
+    <div style="font-size:12px;color:var(--dim);margin-bottom:16px">取下后不可恢复</div>
+    <div style="display:flex;gap:8px">
+      <button onclick="closeDeleteOverlay()" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(139,90,43,0.2);background:rgba(255,252,240,0.5);color:var(--dim);font-size:13px;cursor:pointer;font-family:inherit">保留</button>
+      <button onclick="confirmDelete()" style="flex:1;padding:10px;border-radius:10px;border:none;background:#c4746e;color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">取下</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ 粒子（灰尘光点） ============
+(function(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let pts = [];
+  function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function create(){
+    pts = [];
+    const count = Math.floor(window.innerWidth * window.innerHeight / 30000);
+    for(let i=0;i<count;i++){
+      pts.push({
+        x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+        r: Math.random()*1.2+0.2,
+        vx: (Math.random()-0.5)*0.12, vy: (Math.random()-0.5)*0.12,
+        alpha: Math.random()*0.25+0.05,
+        color: ['#ffd0a0','#e0c090','#d0b080','#ffe0c0'][Math.floor(Math.random()*4)]
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pts.forEach(p=>{
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.color; ctx.globalAlpha=p.alpha; ctx.fill();
+      ctx.globalAlpha=1;
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>canvas.width) p.vx*=-1;
+      if(p.y<0||p.y>canvas.height) p.vy*=-1;
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); create(); draw();
+  window.addEventListener('resize',()=>{resize();create();});
+})();
+
+// ============ 数据 ============
+const STORAGE_KEY = 'cockpit_inspire_entries';
+const MOOD_KEY = 'cockpit_inspire_mood';
+
+const TYPE_CONFIG = {
+  diary: { emoji:'📝', label:'日记' },
+  vent:  { emoji:'😤', label:'吐槽' },
+  idea:  { emoji:'💡', label:'灵感' },
+  memo:  { emoji:'📌', label:'备忘' },
+  'mood-log': { emoji:'💭', label:'心情' }
+};
+
+let currentTab = 'all';
+let _editingIdx = -1;
+let _deleteTarget = -1;
+let currentFilter = 'all';
+let searchQuery = '';
+
+function loadData(){
+  return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+}
+
+function formatDate(d){
+  const m = (d.getMonth()+1).toString().padStart(2,'0');
+  const day = d.getDate().toString().padStart(2,'0');
+  const h = d.getHours().toString().padStart(2,'0');
+  const min = d.getMinutes().toString().padStart(2,'0');
+  return `${m}-${day} ${h}:${min}`;
+}
+
+function escapeHtml(str){
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============ Tab切换 ============
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const t = btn.getAttribute('data-tab');
+    btn.classList.toggle('active', t === tab);
+  });
+  if(tab !== 'all'){
+    document.getElementById('writeType').value = tab;
+  }
+  const placeholders = {
+    all: '想写点什么？毛毡板什么都能钉...',
+    diary: '记录今天发生的事、你的想法和感受...',
+    vent: '想吐槽什么？尽情释放，这里只有你自己能看到...',
+    idea: '记录突然闪过的灵感、创意、好主意...',
+    memo: '备忘录：待办事项、重要信息、提醒自己...',
+  };
+  document.getElementById('writeBody').placeholder = placeholders[tab] || '';
+  renderList();
+}
+
+// ============ 写作区 ============
+function showWriteArea(){
+  const area = document.getElementById('writeArea');
+  if(area){
+    area.classList.toggle('active');
+    if(area.classList.contains('active')){
+      document.getElementById('writeBody').focus();
+    }
+  }
+}
+
+let _writeMood = '';
+let _writeWeather = '';
+
+function pickWriteMood(emoji, el){
+  document.querySelectorAll('.mood-picker .mood-pick-btn').forEach(b => b.classList.remove('active'));
+  // Only affect mood picker buttons
+  var btns = el.parentElement.querySelectorAll('.mood-pick-btn');
+  btns.forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  _writeMood = emoji;
+}
+
+function pickWriteWeather(emoji, el){
+  var btns = el.parentElement.querySelectorAll('.mood-pick-btn');
+  btns.forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  _writeWeather = emoji;
+}
+
+function saveEntry(){
+  const type = document.getElementById('writeType').value;
+  const title = document.getElementById('writeTitle').value.trim();
+  const body = document.getElementById('writeBody').value.trim();
+  if(!body) return;
+
+  const data = loadData();
+  const now = new Date();
+  const saved = JSON.parse(localStorage.getItem(MOOD_KEY)||'{}');
+  const todayStr = now.toLocaleDateString('zh-CN');
+  const moodEmoji = _writeMood || saved[todayStr] || '';
+
+  const entry = {
+    type: type,
+    title: title || getDefaultTitle(type),
+    body: body,
+    date: formatDate(now),
+    timestamp: now.getTime(),
+    mood: moodEmoji,
+    weather: _writeWeather,
+    private: document.getElementById('writePrivate').checked,
+  };
+
+  if(_editingIdx >= 0){
+    // 编辑模式：替换旧记录，保留原时间
+    const old = data[_editingIdx];
+    entry.date = old.date;
+    entry.timestamp = old.timestamp;
+    data[_editingIdx] = entry;
+    _editingIdx = -1;
+    document.getElementById('writeSubmit').textContent = '📌 钉上毛毡板';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+  } else {
+    data.push(entry);
+  }
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  document.getElementById('writeTitle').value = '';
+  document.getElementById('writeBody').value = '';
+  _writeMood = '';
+  _writeWeather = '';
+  document.querySelectorAll('.mood-picker .mood-pick-btn').forEach(b => b.classList.remove('active'));
+  updateStats();
+  renderList();
+}
+
+function getDefaultTitle(type){
+  const titles = {
+    diary: ['日常记录', '今日随想', '生活碎片', '午后记录'],
+    vent: ['今日吐槽', '不吐不快', '吐槽时间', '情绪垃圾桶'],
+    idea: ['灵感闪现', '好主意', '突然想到', '灵感记录'],
+    memo: ['备忘', '待办提醒', '记一下', '重要备忘'],
+  };
+  const list = titles[type] || ['记录'];
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// ============ 列表渲染（毛毡板纸张） ============
+function renderList(){
+  const data = loadData();
+  const list = document.getElementById('entryList');
+  if(!list) return;
+
+  let filtered = data;
+  if(currentTab !== 'all'){
+    filtered = filtered.filter(e => e.type === currentTab);
+  }
+  if(searchQuery){
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(e =>
+      (e.title||'').toLowerCase().includes(q) ||
+      (e.body||'').toLowerCase().includes(q)
+    );
+  }
+  filtered.sort((a, b) => (b.timestamp||0) - (a.timestamp||0));
+
+  if(filtered.length === 0){
+    const emptyMsgs = {
+      all:   { icon:'📋', title:'毛毡板上空空如也', desc:'写点什么钉上去吧<br>日记、吐槽、灵感、备忘都可以' },
+      diary: { icon:'📝', title:'毛毡板上还没有日记', desc:'写一篇日记钉上去吧<br>每一页都是一天的故事' },
+      vent:  { icon:'😤', title:'还没有吐槽纸条', desc:'有什么不爽的？写张小纸条钉上去<br>纸条虽小，吐槽力满分' },
+      idea:  { icon:'💡', title:'还没有灵感便利贴', desc:'想到什么好点子？撕张便利贴钉上去<br>亮色便利贴最显眼' },
+      memo:  { icon:'📌', title:'还没有备忘标签', desc:'有什么要记住的？写在标签纸上<br>带孔的标签最好认' },
+    };
+    const msg = emptyMsgs[currentTab] || emptyMsgs.diary;
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">${msg.icon}</div>
+      <div class="empty-title">${msg.title}</div>
+      <div class="empty-desc">${msg.desc}</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((item, idx) => {
+    const realIdx = data.indexOf(item);
+    const cfg = TYPE_CONFIG[item.type] || TYPE_CONFIG.diary;
+    // 给每张纸随机微旋转 — 更歪更大范围
+    const rotOff = ((realIdx * 7 + idx * 3) % 11 - 5) * 1.8;
+    const xOff  = ((realIdx * 13 + idx * 5) % 7 - 3) * 3;
+    const yOff  = ((realIdx * 11 + idx * 7) % 7 - 3) * 2;
+    return `<div class="entry-card type-${item.type}" style="--rot-off:${rotOff}deg;margin-left:${xOff}px;margin-top:${yOff}px" data-idx="${realIdx}">
+      <div class="entry-card-header">
+        <span class="entry-type-icon">${cfg.emoji}</span>
+        ${item.weather?`<span style="font-size:14px;flex-shrink:0">${item.weather}</span>`:''}
+        ${item.mood?`<span style="font-size:13px;flex-shrink:0">${item.mood}</span>`:''}
+        <span class="entry-title">${escapeHtml(item.title||'无标题')}</span>
+        <span class="entry-date">${item.date||''}</span>
+        ${item.private?'<span class="entry-privacy-badge">🔒</span>':''}
+      </div>
+      <div class="entry-body">${escapeHtml((item.body||'').slice(0,200))}${(item.body||'').length>200?'...':''}</div>
+      <div class="entry-actions">
+        <button class="entry-action-btn" onclick="event.stopPropagation();togglePin(${realIdx})" title="${item.pinned?'取消标记':'标记到主页'}">${item.pinned?'📌':'📍'}</button>
+        <button class="entry-action-btn" onclick="event.stopPropagation();editEntry(${realIdx})">✏️</button>
+        <button class="entry-action-btn del" onclick="event.stopPropagation();deleteEntry(${realIdx})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function editEntry(idx){
+  _editingIdx = idx;
+  const data = loadData();
+  const item = data[idx];
+  if(!item) return;
+  document.getElementById('writeType').value = item.type || 'diary';
+  document.getElementById('writeTitle').value = item.title || '';
+  document.getElementById('writeBody').value = item.body || '';
+  document.getElementById('writePrivate').checked = item.private !== false;
+  document.getElementById('writeSubmit').textContent = '📌 保存修改';
+  document.getElementById('cancelEditBtn').style.display = 'inline-block';
+  switchTab(item.type || 'diary');
+  document.getElementById('writeBody').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit(){
+  _editingIdx = -1;
+  _writeMood = '';
+  _writeWeather = '';
+  document.getElementById('writeTitle').value = '';
+  document.getElementById('writeBody').value = '';
+  document.getElementById('writeSubmit').textContent = '📌 钉上毛毡板';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.querySelectorAll('.mood-picker .mood-pick-btn').forEach(b => b.classList.remove('active'));
+}
+
+function deleteEntry(idx){
+  _deleteTarget = idx;
+  document.getElementById('deleteOverlay').style.display = 'flex';
+}
+
+function togglePin(idx){
+  const data = loadData();
+  if(!data[idx]) return;
+  data[idx].pinned = data[idx].pinned ? false : true;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  renderList();
+}
+
+function confirmDelete(){
+  if(_deleteTarget < 0) return;
+  const data = loadData();
+  data.splice(_deleteTarget, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  _deleteTarget = -1;
+  document.getElementById('deleteOverlay').style.display = 'none';
+  updateStats();
+  renderList();
+}
+
+function closeDeleteOverlay(){
+  _deleteTarget = -1;
+  document.getElementById('deleteOverlay').style.display = 'none';
+}
+
+function confirmClearAll(){
+  if(!confirm('取下毛毡板上的所有纸条？此操作不可恢复！')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  updateStats();
+  renderList();
+}
+
+// ============ 搜索 ============
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.trim();
+  renderList();
+});
+
+// ============ 统计 ============
+function updateStats(){
+  const data = loadData();
+  const tabs = ['diary','vent','idea','memo'];
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const t = btn.getAttribute('data-tab');
+    if(!t) return;
+    const count = data.filter(e => e.type === t || (t==='diary' && e.type==='mood-log')).length;
+    let span = btn.querySelector('.tab-count');
+    if(!span){
+      span = document.createElement('span');
+      span.className = 'tab-count';
+      btn.appendChild(span);
+    }
+    span.textContent = count;
+  });
+}
+
+// ============ 父窗口导航 ============
+function parentNav(page){
+  try{ parent.navigate(page); }catch(e){ window.location.href = page+'.html'; }
+}
+
+// ============ 初始化 ============
+updateStats();
+renderList();
+
+// 给tab-btn加count
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  if(!btn.querySelector('.tab-count')){
+    const span = document.createElement('span');
+    span.className = 'tab-count';
+    span.textContent = '0';
+    btn.appendChild(span);
+  }
+});
+updateStats();
+
+try{ parent.postMessage({type:'cockpit-loaded',page:'inspire'},'*'); }catch(e){}
+</script>
+</body>
+</html>

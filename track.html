@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎯 求职追踪 — 猎场管理系统</title>
+<style>
+  :root {
+    --bg: #06090f;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --gold: #e8c96a;
+    --ice: #7dd3fc;
+    --dim: rgba(255,255,255,0.35);
+    --text: #e2e8f0;
+    --green: #86efac;
+    --red: #f87171;
+    --orange: #fb923c;
+    --purple: #c084fc;
+    --blue: #38bdf8;
+    --yellow: #fbbf24;
+    --radius: 12px;
+    --accent: #ff8a65;
+    --accent2: #ffb088;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(120,180,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(232,201,106,0.03) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* HEADER */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,9,15,0.9);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    height: 52px !important; padding: 0 24px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .topbar-title {
+    font-size: 18px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .topbar-sub{font-size:11px;color:var(--dim);margin-top:2px}
+  .topbar-back {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--dim); padding: 6px 14px; border-radius: 8px;
+    cursor: pointer; font-size: 12px; transition: all 0.2s;
+    text-decoration: none; flex-shrink: 0;
+  }
+  .topbar-back:hover { border-color: var(--gold); color: var(--gold); }
+  .header-stats {
+    display: flex; gap: 16px; font-size: 12px;
+  }
+  .header-stat { color: var(--dim); }
+  .header-stat strong { color: var(--ice); margin-right: 3px; }
+
+  /* MAIN */
+  .main { position: relative; z-index: 1; padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stat-card .stat-label { font-size: 11px; color: var(--dim); }
+  .stat-card .stat-value { font-size: 28px; font-weight: 700; }
+  .stat-card .stat-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .stat-card.red { border-color: rgba(248,113,113,0.25); }
+  .stat-card.red .stat-value { color: var(--red); }
+  .stat-card.orange { border-color: rgba(251,146,60,0.25); }
+  .stat-card.orange .stat-value { color: var(--orange); }
+  .stat-card.green { border-color: rgba(134,239,172,0.25); }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.purple { border-color: rgba(192,132,252,0.25); }
+  .stat-card.purple .stat-value { color: var(--purple); }
+  .stat-card.cyan { border-color: rgba(56,189,248,0.25); }
+  .stat-card.cyan .stat-value { color: var(--blue); }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex; gap: 10px; margin-bottom: 16px;
+    align-items: center; flex-wrap: wrap;
+  }
+  .search-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; color: var(--text);
+    font-size: 13px; outline: none; width: 220px;
+  }
+  .search-box:focus { border-color: var(--gold); }
+  .filter-select {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; color: var(--text);
+    font-size: 13px; outline: none; cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--gold); }
+  .add-btn {
+    background: linear-gradient(135deg, #e8c96a22, #e8c96a11);
+    border: 1px solid rgba(232,201,106,0.4); border-radius: 8px;
+    color: var(--gold); padding: 8px 18px; font-size: 13px;
+    cursor: pointer; font-weight: 600; margin-left: auto;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .add-btn:hover { background: linear-gradient(135deg, #e8c96a33, #e8c96a22); border-color: var(--gold); }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 4px; width: fit-content;
+  }
+  .tab {
+    padding: 6px 18px; border-radius: 8px; font-size: 13px;
+    cursor: pointer; color: var(--dim); transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: rgba(232,201,106,0.15); color: var(--gold); font-weight: 600; }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: rgba(255,255,255,0.02); padding: 12px 16px;
+    font-size: 11px; font-weight: 600; color: var(--dim);
+    text-align: left; text-transform: uppercase; letter-spacing: 1px;
+    border-bottom: 1px solid var(--border); cursor: pointer;
+    white-space: nowrap; user-select: none;
+  }
+  thead th:hover { color: var(--text); }
+  thead th .sort-icon { margin-left: 4px; font-size: 10px; }
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s; cursor: pointer;
+  }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 12px 16px; font-size: 13px; vertical-align: top; }
+  .col-name { font-weight: 600; color: var(--text); }
+  .col-name .company-sub { font-size: 11px; color: var(--dim); font-weight: 400; margin-top: 2px; }
+  .col-post { color: var(--dim); font-size: 12px; }
+  .col-platform { font-size: 12px; color: var(--dim); }
+  .col-direction {
+    font-size: 12px; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; display: inline-block;
+  }
+  .dir-me { background: rgba(232,201,106,0.12); color: var(--gold); }
+  .dir-them { background: rgba(134,239,172,0.12); color: var(--green); }
+  .col-status { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; display: inline-block; }
+  .status-none { background: rgba(255,255,255,0.06); color: var(--dim); }
+  .status-contacted { background: rgba(56,189,248,0.12); color: var(--blue); }
+  .status-pending { background: rgba(251,191,36,0.12); color: var(--yellow); }
+  .status-interview { background: rgba(192,132,252,0.12); color: var(--purple); }
+  .status-rejected { background: rgba(248,113,113,0.10); color: var(--red); }
+  .status-accepted { background: rgba(134,239,172,0.12); color: var(--green); }
+  .col-impression { font-size: 12px; color: var(--dim); max-width: 160px; }
+  .col-impression .mine { color: var(--text); margin-bottom: 3px; }
+  .col-impression .their { color: var(--dim); font-size: 11px; }
+  .col-date { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .col-date .followup { color: var(--orange); margin-top: 2px; }
+  .col-action { display: flex; gap: 6px; align-items: flex-start; padding-top: 10px; }
+  .action-btn-tbl {
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--dim); padding: 4px 10px; font-size: 11px; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .action-btn-tbl:hover { border-color: var(--gold); color: var(--gold); }
+  .action-btn-tbl.delete:hover { border-color: var(--red); color: var(--red); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--dim);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; margin-bottom: 6px; }
+  .empty-state .sub { font-size: 12px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #0d1520; border: 1px solid var(--border);
+    border-radius: 16px; width: 100%; max-width: 720px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  }
+  .modal-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--gold); }
+  .modal-close {
+    background: none; border: none; color: var(--dim); font-size: 22px;
+    cursor: pointer; padding: 4px; line-height: 1;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 24px; }
+
+  /* FORM */
+  .form-section {
+    margin-bottom: 20px;
+  }
+  .form-section-title {
+    font-size: 12px; font-weight: 600; color: var(--gold);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px; padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;
+  }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 12px; color: var(--dim); }
+  .form-label span { color: var(--red); margin-left: 2px; }
+  .form-input, .form-select, .form-textarea {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; color: var(--text);
+    font-size: 13px; font-family: inherit; outline: none;
+    width: 100%; transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--gold);
+  }
+  .form-textarea { resize: vertical; min-height: 60px; }
+  .form-select { cursor: pointer; }
+  .form-select option { background: #0d1520; color: var(--text); }
+  .form-hint { font-size: 11px; color: var(--dim); }
+  .form-actions {
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .btn-cancel {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--dim); padding: 9px 20px; font-size: 13px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+  .btn-save {
+    background: linear-gradient(135deg, #e8c96a22, #e8c96a11);
+    border: 1px solid rgba(232,201,106,0.4); border-radius: 8px;
+    color: var(--gold); padding: 9px 24px; font-size: 13px;
+    cursor: pointer; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-save:hover { background: linear-gradient(135deg, #e8c96a33, #e8c96a22); border-color: var(--gold); }
+  .btn-delete {
+    background: none; border: 1px solid rgba(248,113,113,0.3); border-radius: 8px;
+    color: var(--red); padding: 9px 18px; font-size: 13px;
+    cursor: pointer; transition: all 0.2s; margin-right: auto;
+  }
+  .btn-delete:hover { background: rgba(248,113,113,0.1); border-color: var(--red); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1a2332; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 20px; font-size: 13px;
+    color: var(--text); z-index: 9999; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* RESPONSIVE */
+  @media(max-width:768px) {
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .table-wrap { overflow-x: auto; }
+    table { min-width: 900px; }
+    .form-row { grid-template-columns: 1fr; }
+    .toolbar { flex-wrap: wrap; }
+  }
+  @media(max-width:480px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="topbar">
+  <a class="topbar-back" href="#" onclick="parentNav('hub');return false">← 主页</a>
+  <div>
+    <div class="topbar-title">🎯 求职追踪器</div>
+    <div class="topbar-sub">你的专属猎场CRM</div>
+  </div>
+  <div class="topbar-right">
+    <div class="header-stats">
+      <span class="header-stat"><strong id="stat-total">0</strong> 记录</span>
+      <span class="header-stat"><strong id="stat-response">0</strong> 有回应</span>
+      <span class="header-stat"><strong id="stat-interview">0</strong> 面试中</span>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card red">
+      <div class="stat-label">我主动投递</div>
+      <div class="stat-value" id="kpi-me">0</div>
+      <div class="stat-sub">次主动出击</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">对方主动联系</div>
+      <div class="stat-value" id="kpi-them">0</div>
+      <div class="stat-sub">次机会找来</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-label">待回复</div>
+      <div class="stat-value" id="kpi-pending">0</div>
+      <div class="stat-sub">还在等结果</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">面试中</div>
+      <div class="stat-value" id="kpi-interview">0</div>
+      <div class="stat-sub">正在推进</div>
+    </div>
+    <div class="stat-card cyan">
+      <div class="stat-label">命中率</div>
+      <div class="stat-value" id="kpi-rate">0%</div>
+      <div class="stat-sub">回应 / 总投递</div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input class="search-box" id="searchInput" placeholder="🔍 搜索企业 / 岗位…" oninput="renderTable()">
+    <select class="filter-select" id="filterStatus" onchange="renderTable()">
+      <option value="all">全部状态</option>
+      <option value="none">未读/未沟通</option>
+      <option value="contacted">已沟通</option>
+      <option value="pending">待回复</option>
+      <option value="interview">面试中</option>
+      <option value="rejected">已拒绝</option>
+      <option value="accepted">已接受</option>
+    </select>
+    <select class="filter-select" id="filterDirection" onchange="renderTable()">
+      <option value="all">全部来源</option>
+      <option value="me">我主动投递</option>
+      <option value="them">对方主动联系</option>
+    </select>
+    <select class="filter-select" id="filterPlatform" onchange="renderTable()">
+      <option value="all">全部平台</option>
+      <option value="boss">Boss直聘</option>
+      <option value="liepin">猎聘</option>
+      <option value="zhilian">智联招聘</option>
+      <option value="local">本地平台</option>
+      <option value="other">其他</option>
+    </select>
+    <button class="add-btn" onclick="openModal()">+ 添加记录</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('active',this)" data-tab="active">活跃记录</div>
+    <div class="tab" onclick="switchTab('archive',this)" data-tab="archive">已终结</div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="setSort('name',this)">企业 <span class="sort-icon">↕</span></th>
+          <th onclick="setSort('post',this)">岗位 <span class="sort-icon">↕</span></th>
+          <th onclick="setSort('platform',this)">平台 <span class="sort-icon">↕</span></th>
+          <th onclick="setSort('direction',this)">来源 <span class="sort-icon">↕</span></th>
+          <th onclick="setSort('status',this)">状态 <span class="sort-icon">↕</span></th>
+          <th onclick="setSort('impressionMe',this)">我的印象 <span class="sort-icon">↕</span></th>
+          <th onclick="setSort('date',this)">日期 <span class="sort-icon">↕</span></th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="empty-icon">🎯</div>
+      <p>还没有记录</p>
+      <div class="sub">点击右上角「添加记录」开始追踪你的求职进度</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">添加新记录</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="appForm" onsubmit="saveRecord(event)">
+        <input type="hidden" id="editId">
+
+        <!-- 基本信息 -->
+        <div class="form-section">
+          <div class="form-section-title">📋 基本信息</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">企业名称<span>*</span></label>
+              <input class="form-input" id="f-name" placeholder="例如：鹏泰服饰" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">招聘岗位</label>
+              <input class="form-input" id="f-post" placeholder="例如：人事主管">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">所在平台</label>
+              <select class="form-select" id="f-platform">
+                <option value="boss">Boss直聘</option>
+                <option value="liepin">猎聘</option>
+                <option value="zhilian">智联招聘</option>
+                <option value="local">本地平台</option>
+                <option value="other">其他</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">投递方式</label>
+              <select class="form-select" id="f-direction">
+                <option value="me">我主动投递</option>
+                <option value="them">对方主动联系</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">联系人（HR姓名）</label>
+              <input class="form-input" id="f-contact" placeholder="如知道可填写">
+            </div>
+            <div class="form-group">
+              <label class="form-label">联系方式</label>
+              <input class="form-input" id="f-contactInfo" placeholder="微信/电话">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">薪资范围</label>
+              <input class="form-input" id="f-salary" placeholder="例如：6-8K · 可面议">
+            </div>
+            <div class="form-group">
+              <label class="form-label">公司地址</label>
+              <input class="form-input" id="f-address" placeholder="例如：灵秀镇南洋路">
+            </div>
+          </div>
+        </div>
+
+        <!-- 沟通状态 -->
+        <div class="form-section">
+          <div class="form-section-title">💬 沟通状态</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">当前状态</label>
+              <select class="form-select" id="f-status">
+                <option value="none">未读 / 未沟通</option>
+                <option value="contacted">已沟通</option>
+                <option value="pending">待回复</option>
+                <option value="interview">面试中</option>
+                <option value="rejected">已拒绝</option>
+                <option value="accepted">已接受</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">投递日期</label>
+              <input class="form-input" type="date" id="f-date">
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group">
+              <label class="form-label">跟进日期（提醒）</label>
+              <input class="form-input" type="date" id="f-followup">
+              <div class="form-hint">设置后将在该日期收到提醒</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 印象 -->
+        <div class="form-section">
+          <div class="form-section-title">💡 印象记录</div>
+          <div class="form-row single">
+            <div class="form-group">
+              <label class="form-label">我的印象</label>
+              <textarea class="form-textarea" id="f-impressionMe" placeholder="你对这家公司/岗位的印象，如：HR态度好、办公环境不错、加班多…"></textarea>
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group">
+              <label class="form-label">对方印象</label>
+              <textarea class="form-textarea" id="f-impressionThem" placeholder="HR或面试官对你的印象反馈，如：觉得你经验OK、稳定性存疑…"></textarea>
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="form-group">
+              <label class="form-label">备注</label>
+              <textarea class="form-textarea" id="f-note" placeholder="其他需要记住的信息，如：面试问题、约定时间、特殊情况…"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <button type="button" class="btn-delete" id="deleteBtn" onclick="deleteRecord()" style="display:none">删除记录</button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">取消</button>
+          <button type="submit" class="btn-save">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA & STATE =====
+const STORAGE_KEY = 'cockpit_job_tracker';
+let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let currentTab = 'active';
+let currentSort = { field: 'date', asc: false };
+let editingId = null;
+
+const PLATFORM_MAP = { boss:'Boss直聘', liepin:'猎聘', zhilian:'智联招聘', local:'本地平台', other:'其他' };
+const STATUS_MAP = {
+  none: '未读/未沟通',
+  contacted: '已沟通',
+  pending: '待回复',
+  interview: '面试中',
+  rejected: '已拒绝',
+  accepted: '已接受'
+};
+const ARCHIVE_STATUSES = ['rejected', 'accepted'];
+
+// ===== INIT =====
+function init() {
+  // set today's date as default
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value = today;
+  updateStats();
+  renderTable();
+}
+document.addEventListener('DOMContentLoaded', init);
+
+// ===== STATS =====
+function updateStats() {
+  const total = records.length;
+  const me = records.filter(r => r.direction === 'me').length;
+  const them = records.filter(r => r.direction === 'them').length;
+  const pending = records.filter(r => ['contacted','pending'].includes(r.status)).length;
+  const interview = records.filter(r => r.status === 'interview').length;
+  const responded = records.filter(r => r.status !== 'none').length;
+  const rate = total > 0 ? Math.round((responded / total) * 100) : 0;
+
+  document.getElementById('kpi-me').textContent = me;
+  document.getElementById('kpi-them').textContent = them;
+  document.getElementById('kpi-pending').textContent = pending;
+  document.getElementById('kpi-interview').textContent = interview;
+  document.getElementById('kpi-rate').textContent = rate + '%';
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-response').textContent = responded;
+  document.getElementById('stat-interview').textContent = interview;
+}
+
+// ===== TABLE =====
+function renderTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const statusFilter = document.getElementById('filterStatus').value;
+  const dirFilter = document.getElementById('filterDirection').value;
+  const platformFilter = document.getElementById('filterPlatform').value;
+
+  let filtered = records.filter(r => {
+    if (currentTab === 'active') {
+      if (ARCHIVE_STATUSES.includes(r.status)) return false;
+    } else {
+      if (!ARCHIVE_STATUSES.includes(r.status)) return false;
+    }
+    if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+    if (dirFilter !== 'all' && r.direction !== dirFilter) return false;
+    if (platformFilter !== 'all' && r.platform !== platformFilter) return false;
+    if (search && !r.name.toLowerCase().includes(search) && !r.post.toLowerCase().includes(search) && !r.note.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    let av = a[currentSort.field] || '';
+    let bv = b[currentSort.field] || '';
+    if (currentSort.field === 'impressionMe') { av = a.impressionMe || ''; bv = b.impressionMe || ''; }
+    if (currentSort.field === 'direction') { av = a.direction === 'them' ? 1 : 0; bv = b.direction === 'them' ? 1 : 0; }
+    if (currentSort.field === 'status') { av = Object.keys(STATUS_MAP).indexOf(a.status); bv = Object.keys(STATUS_MAP).indexOf(b.status); }
+    if (currentSort.field === 'platform') { av = PLATFORM_MAP[a.platform] || ''; bv = PLATFORM_MAP[b.platform] || ''; }
+    if (typeof av === 'string') return currentSort.asc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return currentSort.asc ? av - bv : bv - av;
+  });
+
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  tbody.innerHTML = filtered.map(r => {
+    const dirClass = r.direction === 'them' ? 'dir-them' : 'dir-me';
+    const dirText = r.direction === 'them' ? '对方来' : '我投递';
+    const statusClass = 'status-' + r.status;
+    const statusText = STATUS_MAP[r.status] || r.status;
+    const impressionMe = r.impressionMe ? `<div class="mine">${escapeHtml(r.impressionMe)}</div>` : '';
+    const impressionThem = r.impressionThem ? `<div class="their">对方：${escapeHtml(r.impressionThem)}</div>` : '';
+    const followup = r.followup ? `<div class="followup">跟进：${r.followup}</div>` : '';
+    const dateText = r.date ? r.date : '';
+    const contact = r.contact ? `<div style="font-size:11px;color:var(--dim);margin-top:2px">📞 ${escapeHtml(r.contact)}</div>` : '';
+
+    return `<tr onclick="openModal('${r.id}')">
+      <td>
+        <div class="col-name">${escapeHtml(r.name)}</div>
+        ${contact}
+      </td>
+      <td class="col-post">${escapeHtml(r.post || '—')}</td>
+      <td class="col-platform">${PLATFORM_MAP[r.platform] || r.platform}</td>
+      <td><span class="col-direction ${dirClass}">${dirText}</span></td>
+      <td><span class="col-status ${statusClass}">${statusText}</span></td>
+      <td class="col-impression">${impressionMe}${impressionThem}</td>
+      <td class="col-date">
+        <div>${dateText}</div>
+        ${followup}
+      </td>
+      <td class="col-action" onclick="event.stopPropagation()">
+        <button class="action-btn-tbl" onclick="openModal('${r.id}')">编辑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function setSort(field, th) {
+  if (currentSort.field === field) {
+    currentSort.asc = !currentSort.asc;
+  } else {
+    currentSort.field = field;
+    currentSort.asc = false;
+  }
+  // update sort icons
+  document.querySelectorAll('thead th .sort-icon').forEach(el => el.textContent = '↕');
+  th.querySelector('.sort-icon').textContent = currentSort.asc ? '↑' : '↓';
+  renderTable();
+}
+
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+// ===== MODAL =====
+function openModal(id) {
+  editingId = id;
+  const modal = document.getElementById('modalOverlay');
+  const title = document.getElementById('modalTitle');
+  const deleteBtn = document.getElementById('deleteBtn');
+
+  if (id) {
+    title.textContent = '编辑记录';
+    deleteBtn.style.display = 'block';
+    const r = records.find(x => x.id === id);
+    if (r) {
+      document.getElementById('f-name').value = r.name || '';
+      document.getElementById('f-post').value = r.post || '';
+      document.getElementById('f-platform').value = r.platform || 'boss';
+      document.getElementById('f-direction').value = r.direction || 'me';
+      document.getElementById('f-contact').value = r.contact || '';
+      document.getElementById('f-contactInfo').value = r.contactInfo || '';
+      document.getElementById('f-salary').value = r.salary || '';
+      document.getElementById('f-address').value = r.address || '';
+      document.getElementById('f-status').value = r.status || 'none';
+      document.getElementById('f-date').value = r.date || '';
+      document.getElementById('f-followup').value = r.followup || '';
+      document.getElementById('f-impressionMe').value = r.impressionMe || '';
+      document.getElementById('f-impressionThem').value = r.impressionThem || '';
+      document.getElementById('f-note').value = r.note || '';
+    }
+  } else {
+    title.textContent = '添加新记录';
+    deleteBtn.style.display = 'none';
+    document.getElementById('appForm').reset();
+    document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  }
+
+  modal.classList.add('show');
+  setTimeout(() => document.getElementById('f-name').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  editingId = null;
+}
+
+function saveRecord(e) {
+  e.preventDefault();
+  const id = editingId || 'id_' + Date.now();
+  const record = {
+    id,
+    name: document.getElementById('f-name').value.trim(),
+    post: document.getElementById('f-post').value.trim(),
+    platform: document.getElementById('f-platform').value,
+    direction: document.getElementById('f-direction').value,
+    contact: document.getElementById('f-contact').value.trim(),
+    contactInfo: document.getElementById('f-contactInfo').value.trim(),
+    salary: document.getElementById('f-salary').value.trim(),
+    address: document.getElementById('f-address').value.trim(),
+    status: document.getElementById('f-status').value,
+    date: document.getElementById('f-date').value,
+    followup: document.getElementById('f-followup').value,
+    impressionMe: document.getElementById('f-impressionMe').value.trim(),
+    impressionThem: document.getElementById('f-impressionThem').value.trim(),
+    note: document.getElementById('f-note').value.trim()
+  };
+
+  if (!record.name) {
+    showToast('请填写企业名称', 'error'); return;
+  }
+
+  if (editingId) {
+    const idx = records.findIndex(x => x.id === id);
+    if (idx !== -1) records[idx] = record;
+  } else {
+    records.unshift(record);
+  }
+
+  save();
+  closeModal();
+  showToast(editingId ? '记录已更新 ✅' : '记录已添加 ✅');
+}
+
+function deleteRecord() {
+  if (!editingId) return;
+  if (!confirm('确定要删除这条记录吗？')) return;
+  records = records.filter(r => r.id !== editingId);
+  save();
+  closeModal();
+  showToast('记录已删除');
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  updateStats();
+  renderTable();
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ===== UTIL =====
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== NAVIGATION (for cockpit shell) =====
+function parentNav(page) {
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: 'cockpit-nav', page }, '*');
+  } else {
+    window.location.href = page + '.html';
+  }
+}
+</script>
+</body>
+</html>
